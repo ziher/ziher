@@ -4,10 +4,10 @@
     }
 
     function reloadForUnit(unit_id) {
-        document.location.href = "<%= @report_link %>?unit_id=" + unit_id;
+        document.location.href = "<%= @report_link %>?unit_id=" + unit_id + "<%= raw period_query(:grant_id => @selected_grant_id) %>";
     }
     function reloadForGrant(grant_id) {
-        document.location.href = "<%= @report_link %>?grant_id=" + grant_id;
+        document.location.href = "<%= @report_link %>?grant_id=" + grant_id + "<%= raw period_query(:unit_id => @selected_unit_id) %>";
     }
 </script>
 
@@ -51,7 +51,12 @@
 </div>
 
 <div class="row">
-  <div class="col-md-2 col-md-offset-10">
+  <div class="col-md-10">
+    <div class="pull-right top-buffer-20">
+      <%= render 'period_select' %>
+    </div>
+  </div>
+  <div class="col-md-2">
     <div class="pull-right top-buffer-20">
       <%= link_to '<span class="glyphicon glyphicon-print"></span>&nbsp;&nbsp;Drukuj'.html_safe, @pdf_report_link, class: 'btn btn-sm btn-primary' %>
     </div>

@@ -1,5 +1,9 @@
 <%
-  header = "Jednostka\tTyp książki\tSaldo początkowe"
+  # report for a part of the year says in the headers which days the balances are from
+  initial_balance_header = @report_period.nil? ? "Saldo początkowe" : "Saldo początkowe z dnia #{@report_start_date}"
+  final_balance_header = @report_period.nil? ? "Saldo końcowe" : "Saldo końcowe na dzień #{@report_end_date}"
+
+  header = "Jednostka\tTyp książki\t#{initial_balance_header}"
 
   @categories.where(:is_expense => false).each do |category|
     header += "\t#{category.name}"
@@ -11,7 +15,7 @@
     header += "\t#{category.name}"
   end
 
-  header += "\tRazem wydatki\tSaldo końcowe"
+  header += "\tRazem wydatki\t#{final_balance_header}"
 
   concat header + "\n"
 

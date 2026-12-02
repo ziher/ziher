@@ -3,7 +3,7 @@
         document.location.href = "<%= @report_link %>?year=" + year;
     }
     function reloadForGrant(grant_id) {
-        document.location.href = "<%= @report_link %>?grant_id=" + grant_id;
+        document.location.href = "<%= @report_link %>?grant_id=" + grant_id + "<%= raw period_query %>";
     }
 </script>
 
@@ -34,7 +34,12 @@
 </div>
 
 <div class="row">
-  <div class="col-md-6 col-md-offset-6">
+  <div class="col-md-6">
+    <div class="pull-right top-buffer-20">
+      <%= render 'period_select' %>
+    </div>
+  </div>
+  <div class="col-md-6">
     <div class="pull-right top-buffer-20">
       <%= link_to '<span class="glyphicon glyphicon-print"></span>&nbsp;&nbsp;Drukuj'.html_safe, @pdf_report_link, class: 'btn btn-sm btn-primary' %>
       <%= link_to '<span class="glyphicon glyphicon-list"></span>&nbsp;&nbsp;Eksport do CSV'.html_safe, @csv_report_link, class: 'btn btn-sm btn-primary' %>

@@ -15,17 +15,32 @@
 
   @journals.each do |journal|
 
-    row = "#{journal.unit.name}\t#{journal.journal_type.name}\t#{journal.id}\t#{journal.year}-01-01\tsaldo początkowe\tsaldo początkowe"
+    if @report_period.nil?
+      entries = journal.entries
+      initial_balance_date = "#{journal.year}-01-01"
+      initial_balance = journal.initial_balance
+      initial_balance_one_percent = journal.initial_balance_one_percent
+    else
+      # report for a part of the year starts with the balances from the day before the period
+      day_before_period = @report_period.first - 1.day
+
+      entries = journal.entries.select { |entry| @report_period.cover?(entry.date) }
+      initial_balance_date = @report_period.first.strftime("%Y-%m-%d")
+      initial_balance = journal.get_balance(day_before_period)
+      initial_balance_one_percent = journal.get_balance_one_percent(day_before_period)
+    end
+
+    row = "#{journal.unit.name}\t#{journal.journal_type.name}\t#{journal.id}\t#{initial_balance_date}\tsaldo początkowe\tsaldo początkowe"
 
     @categories_income.each do |category|
       if category.is_one_percent
-        row += "\t" + get_formatted_amount(journal.initial_balance_one_percent)
+        row += "\t" + get_formatted_amount(initial_balance_one_percent)
       else
         row += "\t0"
       end
     end
 
-    row += "\t" + get_formatted_amount(journal.initial_balance)
+    row += "\t" + get_formatted_amount(initial_balance)
     row += "\t0\t0"
 
     @categories_expense.each do |category|
@@ -34,7 +49,7 @@
 
     concat row + "\n"
 
-    journal.entries.each do |entry|
+    entries.each do |entry|
       row = "#{journal.unit.name}\t#{journal.journal_type.name}\t#{journal.id}\t#{entry.date}\t#{entry.name}\t#{entry.document_number}"
 
       @categories_income.each do |category|
