@@ -6,20 +6,12 @@ class ReportsController < ApplicationController
 
   helper ReportsHelper
 
+  before_action :authorize_unit_report, :only => [:finance, :finance_one_percent, :finance_grants]
+  before_action :authorize_all_units_report, :only => [:all_finance, :all_finance_one_percent, :all_finance_grants, :all_finance_detailed]
+
   def finance
     @report_header = 'Raporty > Sprawozdanie finansowe'
     @report_link = finance_report_path
-
-    @user_units = Unit.find_by_user(current_user)
-
-    @selected_unit_id = params[:unit_id] || session[:current_unit_id]
-
-    unless current_user.is_superadmin || current_user.can_view_unit_entries(Unit.find(@selected_unit_id))
-      redirect_to root_path, alert: I18n.t(:default, :scope => :unauthorized)
-      return
-    end
-
-    session[:current_unit_id] = @selected_unit_id.to_i
 
     set_report_global_variables(@selected_unit_id)
 
@@ -43,17 +35,6 @@ class ReportsController < ApplicationController
     @report_header = 'Raporty > Sprawozdanie finansowe dla dotacji 1,5%'
     @report_link = finance_one_percent_report_path
 
-    @user_units = Unit.find_by_user(current_user)
-
-    @selected_unit_id = params[:unit_id] || session[:current_unit_id]
-
-    unless current_user.is_superadmin || current_user.can_view_unit_entries(Unit.find(@selected_unit_id))
-      redirect_to root_path, alert: I18n.t(:default, :scope => :unauthorized)
-      return
-    end
-
-    session[:current_unit_id] = @selected_unit_id.to_i
-
     set_report_global_variables(@selected_unit_id)
 
     create_hashes_for(:amount_one_percent,
@@ -76,18 +57,6 @@ class ReportsController < ApplicationController
   end
 
   def finance_grants
-
-    @user_units = Unit.find_by_user(current_user)
-
-    @selected_unit_id = params[:unit_id] || session[:current_unit_id]
-
-    unless current_user.is_superadmin || current_user.can_view_unit_entries(Unit.find(@selected_unit_id))
-      redirect_to root_path, alert: I18n.t(:default, :scope => :unauthorized)
-      return
-    end
-
-    session[:current_unit_id] = @selected_unit_id.to_i
-
     set_report_global_variables(@selected_unit_id)
 
     grant = get_grant
@@ -116,11 +85,6 @@ class ReportsController < ApplicationController
 
 
   def all_finance
-    unless current_user.is_superadmin
-      redirect_to root_path, alert: I18n.t(:default, :scope => :unauthorized)
-      return
-    end
-
     @report_header = 'Raporty > Całościowe sprawozdanie finansowe'
     @report_link = all_finance_report_path
 
@@ -165,11 +129,6 @@ class ReportsController < ApplicationController
   end
 
   def all_finance_one_percent
-    unless current_user.is_superadmin
-      redirect_to root_path, alert: I18n.t(:default, :scope => :unauthorized)
-      return
-    end
-
     @report_header = 'Raporty > Całościowe sprawozdanie finansowe dla dotacji 1,5%'
     @report_link = all_finance_one_percent_report_path
 
@@ -216,11 +175,6 @@ class ReportsController < ApplicationController
   end
 
   def all_finance_grants
-    unless current_user.is_superadmin
-      redirect_to root_path, alert: I18n.t(:default, :scope => :unauthorized)
-      return
-    end
-
     set_report_global_variables
 
     grant = get_grant
@@ -269,11 +223,6 @@ class ReportsController < ApplicationController
   end
 
   def all_finance_detailed
-    unless current_user.is_superadmin
-      redirect_to root_path, alert: I18n.t(:default, :scope => :unauthorized)
-      return
-    end
-
     @selected_year = params[:year] || session[:current_year]
     @categories_expense = Category.find_by_year_and_type(@selected_year, true)
     @categories_income = Category.find_by_year_and_type(@selected_year, false)
@@ -297,6 +246,27 @@ class ReportsController < ApplicationController
   end
 
   private
+
+  # Reports of a unit are for the users who can view the entries of the selected unit
+  def authorize_unit_report
+    @user_units = Unit.find_by_user(current_user)
+
+    @selected_unit_id = params[:unit_id] || session[:current_unit_id]
+
+    unless current_user.is_superadmin || current_user.can_view_unit_entries(Unit.find(@selected_unit_id))
+      redirect_to root_path, alert: I18n.t(:default, :scope => :unauthorized)
+      return
+    end
+
+    session[:current_unit_id] = @selected_unit_id.to_i
+  end
+
+  # Reports of all units are for superadmin only
+  def authorize_all_units_report
+    unless current_user.is_superadmin
+      redirect_to root_path, alert: I18n.t(:default, :scope => :unauthorized)
+    end
+  end
 
   def set_report_global_variables(unit_id = nil)
     @selected_year = params[:year] || session[:current_year]
