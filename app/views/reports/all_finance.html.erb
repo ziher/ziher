@@ -34,16 +34,17 @@
 </div>
 
 <div class="row">
-  <div class="col-md-6">
-    <div class="pull-right top-buffer-20">
+  <%# under the year: the period right before the buttons, all of it at the right edge %>
+  <div class="col-md-12">
+    <div class="report-toolbar report-toolbar-right top-buffer-20">
+      <%# under the heading, in the line of the period it names %>
+      <div class="report-toolbar-start"><%= period_label %></div>
       <%= render 'period_select' %>
-    </div>
-  </div>
-  <div class="col-md-6">
-    <div class="pull-right top-buffer-20">
-      <%= link_to '<span class="glyphicon glyphicon-print"></span>&nbsp;&nbsp;Drukuj'.html_safe, @pdf_report_link, class: 'btn btn-sm btn-primary' %>
-      <%= link_to '<span class="glyphicon glyphicon-list"></span>&nbsp;&nbsp;Eksport do CSV'.html_safe, @csv_report_link, class: 'btn btn-sm btn-primary' %>
-      <%= link_to '<span class="glyphicon glyphicon-list"></span>&nbsp;&nbsp;Eksport szczegółowy do CSV'.html_safe, @csv_entries_report_link, class: 'btn btn-sm btn-primary' %>
+      <div>
+        <%= link_to '<span class="glyphicon glyphicon-print"></span>&nbsp;&nbsp;Drukuj'.html_safe, @pdf_report_link, class: 'btn btn-sm btn-primary' %>
+        <%= link_to '<span class="glyphicon glyphicon-list"></span>&nbsp;&nbsp;Eksport do CSV'.html_safe, @csv_report_link, class: 'btn btn-sm btn-primary' %>
+        <%= link_to '<span class="glyphicon glyphicon-list"></span>&nbsp;&nbsp;Eksport szczegółowy do CSV'.html_safe, @csv_entries_report_link, class: 'btn btn-sm btn-primary' %>
+      </div>
     </div>
   </div>
 </div>

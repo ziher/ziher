@@ -290,7 +290,12 @@ class ReportsController < ApplicationController
     @period_min = year.nil? ? nil : Date.new(year, 1, 1)
     @period_max = year.nil? ? nil : Date.new(year, 12, 31)
 
-    return if params[:from].blank? && params[:to].blank?
+    from_param = params[:from]
+    to_param = params[:to]
+
+    # a report opened without a period shows the period chosen before, see remembered_report_period
+    from_param, to_param = remembered_report_period(year) if from_param.blank? && to_param.blank?
+    return if from_param.blank? && to_param.blank?
 
     # without a proper year there is nothing to check the period against
     if year.nil?
@@ -298,19 +303,44 @@ class ReportsController < ApplicationController
       return
     end
 
-    from = params[:from].blank? ? @period_min : parse_report_date(params[:from])
-    to = params[:to].blank? ? @period_max : parse_report_date(params[:to])
+    from = from_param.blank? ? @period_min : parse_report_date(from_param)
+    to = to_param.blank? ? @period_max : parse_report_date(to_param)
 
     if from.nil? || to.nil? || from.year != year || to.year != year || from > to
       reject_report_period
       return
     end
 
-    # the whole year given explicitly is still just the whole year
-    return if from == @period_min && to == @period_max
+    # the whole year given explicitly is still just the whole year - this is how it is chosen in
+    # the lists of months (from January to December)
+    if from == @period_min && to == @period_max
+      session.delete(:report_period) if request.format.html?
+      return
+    end
 
     @report_period = from..to
     @period_params = { :year => year, :from => from.strftime(REPORT_DATE_FORMAT), :to => to.strftime(REPORT_DATE_FORMAT) }
+
+    session[:report_period] = @period_params.stringify_keys if request.format.html?
+  end
+
+  # The period chosen on a report page is remembered, so that it stays when another report is opened
+  # from the menu - until the whole year is chosen or the selected year changes.
+  # Only pages use it. Printouts and exports do not: their links say what period they are for, and
+  # a link without a period has to give the whole year also when a period was chosen in another
+  # browser tab in the meantime.
+  #
+  # Returns the remembered dates (as given in the params), nothing when there is no period to use.
+  def remembered_report_period(year)
+    remembered = session[:report_period]
+    return nil if remembered.nil? || !request.format.html?
+
+    if remembered["year"] != year
+      session.delete(:report_period)
+      return nil
+    end
+
+    [remembered["from"], remembered["to"]]
   end
 
   # Selected year as a number, nil when it is not a year - the same value the reports use as the
@@ -336,6 +366,7 @@ class ReportsController < ApplicationController
   # period, so a wrong period is never ignored.
   def reject_report_period
     if request.format.html?
+      session.delete(:report_period)
       kept_params = params.permit(:year, :unit_id, :grant_id).to_h.symbolize_keys.compact_blank
       redirect_to url_for(kept_params.merge(:only_path => true)), alert: 'Niepoprawny okres sprawozdania - daty należy podać w formacie RRRR-MM-DD, obie muszą być z wybranego roku, a data początkowa nie może być późniejsza niż końcowa.'
     else

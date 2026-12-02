@@ -157,8 +157,8 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Saldo początkowe z dnia 2012-03-25"
     assert_includes response.body, "Saldo na dzień 2012-12-31"
     assert_select "a[href*='.pdf'][href*='from=2012-03-25'][href*='to=2012-12-31']"
-    assert_select "input[name=from][value='2012-03-25']"
-    assert_select "input[name=to][value='2012-12-31']"
+    assert_select "select[name=from] option[selected][value='2012-03-25']"
+    assert_select "select[name=to] option[selected][value='2012-12-31']"
   end
 
   test "period given as the whole year should be just the whole year" do
@@ -234,9 +234,142 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form input[type=hidden][name=unit_id][value='#{unit.id}']"
     assert_select "form input[type=hidden][name=grant_id][value='#{grant.id}']"
     assert_select "a[href*='.pdf'][href*='from=2012-03-25'][href*='unit_id=#{unit.id}'][href*='grant_id=#{grant.id}']"
-    assert_select "a[href*='unit_id=#{unit.id}'][href*='grant_id=#{grant.id}']:not([href*='from='])", :text => "Cały rok"
     assert_includes response.body, "?unit_id=\" + unit_id + \"&from=2012-03-25&grant_id=#{grant.id}&to=2012-12-31&year=2012\""
     assert_includes response.body, "?grant_id=\" + grant_id + \"&from=2012-03-25&to=2012-12-31&unit_id=#{unit.id}&year=2012\""
+  end
+
+  test "period should be chosen from the months of the selected year" do
+    #when
+    get finance_report_path(report_params)
+
+    #then
+    assert_response :success
+    # the beginnings of the months, the whole year chosen
+    assert_select "select[name=from] option", 12
+    assert_select "select[name=from] option[selected][value='2012-01-01']", :text => "stycznia"
+    assert_select "select[name=from] option[value='2012-11-01']", :text => "listopada"
+    # the ends of the months
+    assert_select "select[name=to] option", 12
+    assert_select "select[name=to] option[selected][value='2012-12-31']", :text => "grudnia"
+    assert_select "select[name=to] option[value='2012-02-29']", :text => "lutego"
+    assert_select "select[name=to] option[value='2012-10-31']", :text => "października"
+    assert_select "label[for=report_period_from]", :text => "Okres od"
+    assert_select "label[for=report_period_to]", :text => "do"
+
+    #when
+    get finance_report_path(report_params(:from => "2012-11-01", :to => "2012-12-31"))
+
+    #then
+    assert_select "select[name=from] option", 12
+    assert_select "select[name=from] option[selected][value='2012-11-01']"
+    assert_select "select[name=to] option[selected][value='2012-12-31']"
+  end
+
+  test "period that does not begin or end with a month should be shown with its dates" do
+    #when
+    get finance_report_path(report_params(:from => "2012-03-24", :to => "2012-03-25"))
+
+    #then
+    assert_select "select[name=from] option", 13
+    assert_select "select[name=from] option[selected][value='2012-03-24']", :text => "2012-03-24"
+    assert_select "select[name=to] option", 13
+    assert_select "select[name=to] option[selected][value='2012-03-25']", :text => "2012-03-25"
+  end
+
+  test "report for a part of the year should say so under its heading" do
+    #when
+    get finance_report_path(report_params)
+
+    #then
+    assert_response :success
+    assert_select ".report-period-label", 0
+
+    #when
+    get finance_report_path(report_params(SECOND_PERIOD))
+
+    #then
+    assert_select ".report-period-label", :text => "część roku: od 2012-03-25 do 2012-12-31"
+
+    # also on a report opened without a period, which shows the remembered one
+    get finance_one_percent_report_path
+    assert_select ".report-period-label", :text => "część roku: od 2012-03-25 do 2012-12-31"
+
+    get all_finance_report_path
+    assert_select ".report-period-label", :text => "część roku: od 2012-03-25 do 2012-12-31"
+
+    # the whole year chosen in the lists
+    get all_finance_report_path(:year => 2012, :from => "2012-01-01", :to => "2012-12-31")
+    assert_select ".report-period-label", 0
+  end
+
+  test "period should stay when another report is opened" do
+    #given
+    get finance_report_path(report_params(SECOND_PERIOD))
+
+    #then
+    # reports opened like from the menu, without a period
+    assert_equal [amount(-19.98), amount(0.02)], finance_journal_balances(finance_one_percent_report_path)
+    assert_select "select[name=from] option[selected][value='2012-03-25']"
+    assert_select "a[href*='.pdf'][href*='from=2012-03-25'][href*='to=2012-12-31']"
+
+    assert_equal [amount(-103.56), amount(66.44)], finance_journal_balances(all_finance_report_path)
+    assert_equal [amount(-103.56), amount(66.44)], finance_journal_balances(finance_report_path)
+  end
+
+  test "period chosen on a page should not change an export without a period" do
+    #given
+    get all_finance_report_path({ :year => 2012 }.merge(SECOND_PERIOD))
+
+    #when
+    get all_finance_report_path(:format => :csv, :year => 2012)
+
+    #then
+    assert_response :success
+    assert_includes response.headers['Content-Disposition'], "_za_2012.csv"
+    assert_equal csv_amounts(200, 303.56, 66.44), all_finance_csv_balances(units(:troop_1zgm), "ks. finansowa")
+  end
+
+  test "period should be forgotten when the whole year is chosen" do
+    #given
+    get finance_report_path(report_params(SECOND_PERIOD))
+
+    #when
+    # what the lists of months send for January - December
+    whole_year = report_params(:from => "2012-01-01", :to => "2012-12-31")
+    assert_equal [amount(200), amount(66.44)], finance_journal_balances(finance_report_path(whole_year))
+
+    #then
+    assert_equal [amount(200), amount(66.44)], finance_journal_balances(finance_report_path)
+    assert_equal [amount(0), amount(0.02)], finance_journal_balances(finance_one_percent_report_path)
+  end
+
+  test "period should be forgotten when the year changes" do
+    #given
+    get finance_report_path(report_params(SECOND_PERIOD))
+
+    #when
+    get finance_report_path(report_params(:year => 2011))
+
+    #then
+    assert_response :success
+    assert_select "select[name=from] option[selected][value='2011-01-01']"
+    assert_select "select[name=to] option[selected][value='2011-12-31']"
+
+    assert_equal [amount(200), amount(66.44)], finance_journal_balances(finance_report_path(report_params))
+  end
+
+  test "period should be forgotten after a wrong period" do
+    #given
+    get finance_report_path(report_params(SECOND_PERIOD))
+
+    #when
+    get finance_report_path(report_params(:from => "wczoraj"))
+    follow_redirect!
+
+    #then
+    assert_response :success
+    assert_select "select[name=from] option[selected][value='2012-01-01']"
+    assert_select "select[name=to] option[selected][value='2012-12-31']"
   end
 
   test "should not export csv for a wrong period" do

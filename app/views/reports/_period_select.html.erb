@@ -1,28 +1,22 @@
-<%# Wybór okresu sprawozdania - bez dat sprawozdanie obejmuje cały wybrany rok %>
+<%# Wybór okresu sprawozdania - od początku jednego miesiąca do końca drugiego; od stycznia do grudnia to cały rok %>
 <% unless @period_min.nil? %>
   <%
-    date_format = ReportsController::REPORT_DATE_FORMAT
-    period_min = @period_min.strftime(date_format)
-    period_max = @period_max.strftime(date_format)
-    period_from = @report_period.nil? ? period_min : @report_period.first.strftime(date_format)
-    period_to = @report_period.nil? ? period_max : @report_period.last.strftime(date_format)
+    period = @report_period || (@period_min..@period_max)
 
     # what selects the displayed report besides the period - sent explicitly, because the unit and
     # the grant remembered in the session could have been changed in another browser tab
     selection = { :year => @period_min.year, :unit_id => @selected_unit_id.presence, :grant_id => @selected_grant_id.presence }.compact
+
+    # the report is loaded again as soon as a month is chosen, like after choosing the unit or the year - see reports.js
+    select_options = { :class => 'form-control input-sm', :onchange => 'reportPeriodChanged(this)' }
   %>
-  <%= form_tag @report_link, :method => :get, :class => 'form-inline', :style => 'display: inline-block' do %>
+  <%= form_tag @report_link, :method => :get, :class => 'report-period' do %>
     <% selection.each do |name, value| %>
       <%= hidden_field_tag name, value, :id => nil %>
     <% end %>
-    Okres od
-    <%# the same datepicker as in the entry form, see reports.js %>
-    <%= text_field_tag :from, period_from, :id => 'report_period_from', :class => 'form-control input-sm report-period-date', :size => 10, :autocomplete => 'off', :required => true, :data => { :min => period_min, :max => period_max } %>
-    do
-    <%= text_field_tag :to, period_to, :id => 'report_period_to', :class => 'form-control input-sm report-period-date', :size => 10, :autocomplete => 'off', :required => true, :data => { :min => period_min, :max => period_max } %>
-    <%= submit_tag 'Pokaż', :name => nil, :class => 'btn btn-sm btn-default' %>
-    <% unless @report_period.nil? %>
-      <%= link_to 'Cały rok', "#{@report_link}?#{selection.to_query}", :class => 'btn btn-sm btn-default' %>
-    <% end %>
+    <%= label_tag 'report_period_from', 'Okres od' %>
+    <%= select_tag :from, period_options(@period_min.year, :from, period.first), select_options.merge(:id => 'report_period_from') %>
+    <%= label_tag 'report_period_to', 'do' %>
+    <%= select_tag :to, period_options(@period_min.year, :to, period.last), select_options.merge(:id => 'report_period_to') %>
   <% end %>
 <% end %>

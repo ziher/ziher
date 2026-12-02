@@ -17,8 +17,9 @@
   </div>
   <div class="col-md-6">
     <div class="row">
-      <div class="col-md-2">
+      <%# the unit and the year like in the journals (shared/_journal_select); the list of grants takes a part of the unit's place %>
       <% if not @selected_grant_id.blank? %>
+      <div class="col-md-2">
         <div class="pull-right top-buffer-20">
           <select class="no-margin" onchange="reloadForGrant(this.value)">
           <% @grants.each do |grant| %>
@@ -26,9 +27,9 @@
           <% end %>
         </select>
         </div>
-      <% end %>
       </div>
-      <div class="col-md-8">
+      <% end %>
+      <div class="<%= @selected_grant_id.blank? ? 'col-md-10' : 'col-md-8' %>">
         <div class="top-buffer-20">
           <select style="padding: 0; width:100%;" onchange="reloadForUnit(this.value)">
             <% @user_units.each do |unit| %>
@@ -51,14 +52,19 @@
 </div>
 
 <div class="row">
-  <div class="col-md-10">
-    <div class="pull-right top-buffer-20">
-      <%= render 'period_select' %>
+  <%# under the unit and the year: the period starts where the list of units does, the button ends where the year does %>
+  <div class="col-md-6">
+    <%# under the heading, in the line of the period it names %>
+    <div class="report-toolbar top-buffer-20">
+      <div class="report-toolbar-start"><%= period_label %></div>
     </div>
   </div>
-  <div class="col-md-2">
-    <div class="pull-right top-buffer-20">
-      <%= link_to '<span class="glyphicon glyphicon-print"></span>&nbsp;&nbsp;Drukuj'.html_safe, @pdf_report_link, class: 'btn btn-sm btn-primary' %>
+  <div class="col-md-6">
+    <div class="report-toolbar top-buffer-20">
+      <%= render 'period_select' %>
+      <div>
+        <%= link_to '<span class="glyphicon glyphicon-print"></span>&nbsp;&nbsp;Drukuj'.html_safe, @pdf_report_link, class: 'btn btn-sm btn-primary' %>
+      </div>
     </div>
   </div>
 </div>

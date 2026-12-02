@@ -8,3 +8,45 @@
 .top-buffer-80 {
   margin-top: 80px;
 }
+
+// The line under the heading of a report: the choice of the period and the buttons.
+// The period begins the line and the buttons end it; with -right all of it sits at the right edge,
+// except for what is put at the start of the line (-start).
+.report-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  min-height: 30px;   // the height of the small buttons, also when the line has none
+}
+
+.report-toolbar-right {
+  justify-content: flex-end;
+}
+
+.report-toolbar-start {
+  margin-right: auto;
+}
+
+// Choice of the report period (reports/_period_select): labelled lists of the size of the small
+// buttons of the line (.input-sm and .btn-sm are both 30px high with 12px text)
+.report-period {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+
+  label {
+    font-weight: normal;
+    margin: 0;
+  }
+
+  select.form-control {
+    width: auto;
+  }
+}
+
+// Mark of a report for a part of the year, under the heading (ReportsHelper#period_label)
+.report-period-label {
+  font-size: 12px;
+}
