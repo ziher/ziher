@@ -184,6 +184,62 @@ class JournalTest < ActiveSupport::TestCase
     assert_not_equal journal.get_income_sum_one_percent, journal.get_expense_sum_one_percent
   end
 
+  test "should count one percent balance up to the given date" do
+    #given
+    journal = journals(:finance_2012)
+
+    #then
+    # 2 x 9.99 of 1,5% is spent on 2012-03-24 and 20.00 of 1,5% comes on 2012-03-25
+    assert_equal 0, journal.get_balance_one_percent(Date.new(2012, 3, 23))
+    assert_equal BigDecimal("-19.98"), journal.get_balance_one_percent(Date.new(2012, 3, 24))
+    assert_equal BigDecimal("0.02"), journal.get_balance_one_percent(Date.new(2012, 3, 25))
+    assert_equal BigDecimal("0.02"), journal.get_balance_one_percent
+    assert_equal BigDecimal("0.02"), journal.get_final_balance_one_percent
+  end
+
+  test "should verify one percent balance on the given date" do
+    #given
+    journal = journals(:finance_2012)
+
+    #then
+    assert_not journal.verify_balance_one_percent_not_less_than_zero(Date.new(2012, 3, 24))
+    assert journal.verify_balance_one_percent_not_less_than_zero(Date.new(2012, 3, 25))
+    assert journal.verify_balance_one_percent_not_less_than_zero
+  end
+
+  test "should not close journal to the date when one percent balance is less than zero on that date" do
+    #given
+    # with 1000.00 the journal has enough money on every day, so only the 1,5% rule can stop the closing:
+    # 2 x 9.99 of 1,5% is spent on 2012-03-24 and 20.00 of 1,5% comes on 2012-03-25
+    journal = journals(:finance_2012)
+    journal.initial_balance = 1000
+
+    #when
+    closed = journal.close(Date.new(2012, 3, 24))
+
+    #then
+    assert_not closed
+    assert_equal 1, journal.errors[:one_percent].size, journal.errors.full_messages.join(", ")
+    assert_nil journal.reload.blocked_to
+  end
+
+  test "should close journal to the date when one percent balance is not less than zero on that date" do
+    #given
+    journal = journals(:finance_2012)
+    journal.initial_balance = 1000
+
+    #when
+    closed = journal.close(Date.new(2012, 3, 25))
+
+    #then
+    assert closed, journal.errors.full_messages.join(", ")
+    journal.reload
+    assert_equal Date.new(2012, 3, 25), journal.blocked_to
+    assert journal.is_open
+    assert_not journal.is_not_blocked(Date.new(2012, 3, 25))
+    assert journal.is_not_blocked(Date.new(2012, 3, 26))
+  end
+
   test "should have initial balance" do
     journal = journals(:finance_2012)
     assert_not_nil journal.initial_balance

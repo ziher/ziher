@@ -133,14 +133,15 @@ class Journal < ApplicationRecord
   end
 
   # returns sum of all one percent expense entries
-  def get_expense_sum_one_percent
-    return @get_expense_sum_one_percent if @get_expense_sum_one_percent
+  def get_expense_sum_one_percent(to_date = end_of_year)
+    @get_expense_sum_one_percent ||= {}
+    return @get_expense_sum_one_percent[to_date] if @get_expense_sum_one_percent[to_date]
 
-    @get_expense_sum_one_percent = 0
+    sum = 0
     Category.where(:year => self.year, :is_expense => true).each do |category|
-      @get_expense_sum_one_percent += get_sum_one_percent_for_category(category, end_of_year)
+      sum += get_sum_one_percent_for_category(category, to_date)
     end
-    @get_expense_sum_one_percent
+    @get_expense_sum_one_percent[to_date] = sum
   end
 
   # returns sum of all grant expense entries
@@ -162,14 +163,15 @@ class Journal < ApplicationRecord
   end
 
   # returns sum of all one percent income entries
-  def get_income_sum_one_percent
-    return @get_income_sum_one_percent if @get_income_sum_one_percent
+  def get_income_sum_one_percent(to_date = end_of_year)
+    @get_income_sum_one_percent ||= {}
+    return @get_income_sum_one_percent[to_date] if @get_income_sum_one_percent[to_date]
 
-    @get_income_sum_one_percent = 0
+    sum = 0
     Category.where(:year => self.year, :is_expense => false, :is_one_percent => true).each do |category|
-      @get_income_sum_one_percent += get_sum_one_percent_for_category(category, end_of_year)
+      sum += get_sum_one_percent_for_category(category, to_date)
     end
-    @get_income_sum_one_percent
+    @get_income_sum_one_percent[to_date] = sum
   end
 
   # returns sum of all grant income entries
@@ -187,7 +189,7 @@ class Journal < ApplicationRecord
   end
 
   def get_balance_one_percent(to_date = end_of_year)
-    @get_balance_one_percent ||= self.initial_balance_one_percent + get_income_sum_one_percent - get_expense_sum_one_percent
+    self.initial_balance_one_percent + get_income_sum_one_percent(to_date) - get_expense_sum_one_percent(to_date)
   end
 
   def get_final_balance_one_percent
