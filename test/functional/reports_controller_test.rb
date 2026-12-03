@@ -157,8 +157,8 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Saldo początkowe z dnia 2012-03-25"
     assert_includes response.body, "Saldo na dzień 2012-12-31"
     assert_select "a[href*='.pdf'][href*='from=2012-03-25'][href*='to=2012-12-31']"
-    assert_select "select[name=from] option[selected][value='2012-03-25']"
-    assert_select "select[name=to] option[selected][value='2012-12-31']"
+    assert_select "form.report-period input[name=from][value='2012-03-25']"
+    assert_select "form.report-period input[name=to][value='2012-12-31']"
   end
 
   test "period given as the whole year should be just the whole year" do
@@ -238,42 +238,44 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "?grant_id=\" + grant_id + \"&from=2012-03-25&to=2012-12-31&unit_id=#{unit.id}&year=2012\""
   end
 
-  test "period should be chosen from the months of the selected year" do
+  test "dates of the period should be buttons with the day and the month" do
     #when
     get finance_report_path(report_params)
 
     #then
     assert_response :success
-    # the beginnings of the months, the whole year chosen
-    assert_select "select[name=from] option", 12
-    assert_select "select[name=from] option[selected][value='2012-01-01']", :text => "stycznia"
-    assert_select "select[name=from] option[value='2012-11-01']", :text => "listopada"
-    # the ends of the months
-    assert_select "select[name=to] option", 12
-    assert_select "select[name=to] option[selected][value='2012-12-31']", :text => "grudnia"
-    assert_select "select[name=to] option[value='2012-02-29']", :text => "lutego"
-    assert_select "select[name=to] option[value='2012-10-31']", :text => "października"
+    # the whole year: from 1 January to 31 December
+    assert_period_date :from, "2012-01-01", "1 stycznia"
+    assert_period_date :to, "2012-12-31", "31 grudnia"
+
     assert_select "label[for=report_period_from]", :text => "Okres od"
     assert_select "label[for=report_period_to]", :text => "do"
+    # the calendars are limited to the selected year
+    assert_select "form.report-period input[name=from][data-min='2012-01-01'][data-max='2012-12-31']"
+    assert_select "form.report-period input[name=to][data-min='2012-01-01'][data-max='2012-12-31']"
 
     #when
     get finance_report_path(report_params(:from => "2012-11-01", :to => "2012-12-31"))
 
     #then
-    assert_select "select[name=from] option", 12
-    assert_select "select[name=from] option[selected][value='2012-11-01']"
-    assert_select "select[name=to] option[selected][value='2012-12-31']"
+    assert_period_date :from, "2012-11-01", "1 listopada"
+    assert_period_date :to, "2012-12-31", "31 grudnia"
   end
 
-  test "period that does not begin or end with a month should be shown with its dates" do
+  test "dates of the period should be any days of the selected year" do
     #when
-    get finance_report_path(report_params(:from => "2012-03-24", :to => "2012-03-25"))
+    get finance_report_path(report_params(:from => "2012-02-29", :to => "2012-10-15"))
 
     #then
-    assert_select "select[name=from] option", 13
-    assert_select "select[name=from] option[selected][value='2012-03-24']", :text => "2012-03-24"
-    assert_select "select[name=to] option", 13
-    assert_select "select[name=to] option[selected][value='2012-03-25']", :text => "2012-03-25"
+    assert_period_date :from, "2012-02-29", "29 lutego"
+    assert_period_date :to, "2012-10-15", "15 października"
+
+    #when
+    get finance_report_path(report_params(:from => "2012-03-24", :to => "2012-03-24"))
+
+    #then
+    assert_period_date :from, "2012-03-24", "24 marca"
+    assert_period_date :to, "2012-03-24", "24 marca"
   end
 
   test "report for a part of the year should say so under its heading" do
@@ -309,7 +311,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     #then
     # reports opened like from the menu, without a period
     assert_equal [amount(-19.98), amount(0.02)], finance_journal_balances(finance_one_percent_report_path)
-    assert_select "select[name=from] option[selected][value='2012-03-25']"
+    assert_select "form.report-period input[name=from][value='2012-03-25']"
     assert_select "a[href*='.pdf'][href*='from=2012-03-25'][href*='to=2012-12-31']"
 
     assert_equal [amount(-103.56), amount(66.44)], finance_journal_balances(all_finance_report_path)
@@ -334,7 +336,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     get finance_report_path(report_params(SECOND_PERIOD))
 
     #when
-    # what the lists of months send for January - December
+    # what choosing 1 January and 31 December sends
     whole_year = report_params(:from => "2012-01-01", :to => "2012-12-31")
     assert_equal [amount(200), amount(66.44)], finance_journal_balances(finance_report_path(whole_year))
 
@@ -352,8 +354,8 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
     #then
     assert_response :success
-    assert_select "select[name=from] option[selected][value='2011-01-01']"
-    assert_select "select[name=to] option[selected][value='2011-12-31']"
+    assert_select "form.report-period input[name=from][value='2011-01-01']"
+    assert_select "form.report-period input[name=to][value='2011-12-31']"
 
     assert_equal [amount(200), amount(66.44)], finance_journal_balances(finance_report_path(report_params))
   end
@@ -368,8 +370,8 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
     #then
     assert_response :success
-    assert_select "select[name=from] option[selected][value='2012-01-01']"
-    assert_select "select[name=to] option[selected][value='2012-12-31']"
+    assert_select "form.report-period input[name=from][value='2012-01-01']"
+    assert_select "form.report-period input[name=to][value='2012-12-31']"
   end
 
   test "should not export csv for a wrong period" do
@@ -675,6 +677,12 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
   def amount(value)
     "#{number_with_precision(value, :precision => 2)} zł"
+  end
+
+  # The date of the period (:from or :to) the form sends, and what its button shows
+  def assert_period_date(edge, date, text)
+    assert_select "form.report-period input[name=#{edge}][value='#{date}']"
+    assert_select "button#report_period_#{edge}", :text => text
   end
 
   # Initial and final balance of the finance journal, as the report shows them

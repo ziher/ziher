@@ -1,17 +1,49 @@
-// The period of a report is chosen with two lists of months (reports/_period_select). The report is
-// loaded again as soon as one of them changes, like after choosing the unit or the year.
+// The two dates of the report period (reports/_period_select) are buttons, each opening a calendar
+// of the selected year. The report is loaded again as soon as a day is picked, like after choosing
+// the unit or the year.
+$(function () {
+    $(".report-period-date").each(function () {
+        var field = $(this).find("input");   // holds the date; the calendar belongs to it
+        var button = $(this).find("button");
+
+        field.datepicker({
+            dateFormat: "yy-mm-dd",
+            minDate: $.datepicker.parseDate("yy-mm-dd", field.attr("data-min")),
+            maxDate: $.datepicker.parseDate("yy-mm-dd", field.attr("data-max")),
+            // one month, the one of the date, with a list to go straight to another month
+            // (the list shows the short names of the months, so it gets the full ones)
+            numberOfMonths: 1,
+            showCurrentAtPos: 0,
+            changeMonth: true,
+            monthNamesShort: $.datepicker.regional["pl"].monthNames,
+            onSelect: function () {
+                reportPeriodChanged(this);
+            },
+            // closed without picking a day (Esc, a click somewhere else): back to the button
+            onClose: function () {
+                button.trigger("focus");
+            }
+        });
+
+        button.on("click", function () {
+            field.datepicker("show");
+        });
+    });
+});
+
+// changed - the field with the date that has just been picked
 function reportPeriodChanged(changed) {
     var form = changed.form;
     var from = form.elements["from"];
     var to = form.elements["to"];
 
-    // The values are dates (RRRR-MM-DD), so they compare like dates. When the changed end passes
-    // the other one, the other one goes back to its end of the year.
+    // The dates are RRRR-MM-DD, so they compare like dates. When the picked date passes the other
+    // one, the other one goes back to its end of the year.
     if (from.value > to.value) {
         if (changed === from) {
-            to.selectedIndex = to.options.length - 1;
+            to.value = to.getAttribute("data-max");
         } else {
-            from.selectedIndex = 0;
+            from.value = from.getAttribute("data-min");
         }
     }
 

@@ -312,7 +312,7 @@ class ReportsController < ApplicationController
     end
 
     # the whole year given explicitly is still just the whole year - this is how it is chosen in
-    # the lists of months (from January to December)
+    # the period selector (from 1 January to 31 December)
     if from == @period_min && to == @period_max
       session.delete(:report_period) if request.format.html?
       return

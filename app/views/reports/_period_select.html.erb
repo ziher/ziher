@@ -1,22 +1,36 @@
-<%# Wybór okresu sprawozdania - od początku jednego miesiąca do końca drugiego; od stycznia do grudnia to cały rok %>
+<%# Wybór okresu sprawozdania - od dnia do dnia (włącznie) w wybranym roku; od 1 stycznia do 31 grudnia to cały rok %>
 <% unless @period_min.nil? %>
   <%
+    date_format = ReportsController::REPORT_DATE_FORMAT
     period = @report_period || (@period_min..@period_max)
+    year_edges = { :min => @period_min.strftime(date_format), :max => @period_max.strftime(date_format) }
 
     # what selects the displayed report besides the period - sent explicitly, because the unit and
     # the grant remembered in the session could have been changed in another browser tab
     selection = { :year => @period_min.year, :unit_id => @selected_unit_id.presence, :grant_id => @selected_grant_id.presence }.compact
 
-    # the report is loaded again as soon as a month is chosen, like after choosing the unit or the year - see reports.js
-    select_options = { :class => 'form-control input-sm', :onchange => 'reportPeriodChanged(this)' }
+    # the two dates of the period, with their labels
+    dates = { :from => ['Okres od', period.first], :to => ['do', period.last] }
   %>
   <%= form_tag @report_link, :method => :get, :class => 'report-period' do %>
     <% selection.each do |name, value| %>
       <%= hidden_field_tag name, value, :id => nil %>
     <% end %>
-    <%= label_tag 'report_period_from', 'Okres od' %>
-    <%= select_tag :from, period_options(@period_min.year, :from, period.first), select_options.merge(:id => 'report_period_from') %>
-    <%= label_tag 'report_period_to', 'do' %>
-    <%= select_tag :to, period_options(@period_min.year, :to, period.last), select_options.merge(:id => 'report_period_to') %>
+    <% dates.each do |edge, (label, date)| %>
+      <%= label_tag "report_period_#{edge}", label %>
+      <%# A date is a button showing its day and month, which opens a calendar of the selected year.
+          The report is loaded again as soon as a day is picked, like after choosing the unit or the
+          year - see reports.js. The date is sent in the field, which the calendar belongs to; the
+          field is not seen and lies over the button, so the calendar opens right under the button. %>
+      <span class="report-period-date">
+        <%= text_field_tag edge, date.strftime(date_format), :id => nil, :readonly => true, :tabindex => -1, :autocomplete => 'off',
+                           'aria-label' => "#{label}, data", :data => year_edges %>
+        <button type="button" id="report_period_<%= edge %>" class="form-control input-sm ui-datepicker-trigger"
+                aria-haspopup="true" aria-label="<%= label %>: <%= period_date_text(date) %>, zmień">
+          <span><%= period_date_text(date) %></span>
+          <span class="glyphicon glyphicon-calendar" aria-hidden="true"></span>
+        </button>
+      </span>
+    <% end %>
   <% end %>
 <% end %>

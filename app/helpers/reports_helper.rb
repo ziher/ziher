@@ -12,24 +12,11 @@ module ReportsHelper
     content_tag(:span, "część roku: od #{@report_start_date} do #{@report_end_date}", :class => 'label label-warning report-period-label')
   end
 
-  # Options of the two lists the period of a report is chosen with: the months of the year, with
-  # the first day of the month as the value in the list of the beginnings (:from) and the last day
-  # in the list of the ends (:to). The reports themselves take any dates, so a period that does not
-  # begin or end with a month (from a link) gets its date as one more option.
-  def period_options(year, edge, selected_date)
-    date_format = ReportsController::REPORT_DATE_FORMAT
-    # the names are in the genitive ("stycznia"), which is what "od ... do ..." needs
-    month_names = I18n.t('date.month_names', :locale => :pl)
-
-    options = (1..12).map do |month|
-      first_day = Date.new(year, month, 1)
-      [month_names[month], (edge == :from ? first_day : first_day.end_of_month).strftime(date_format)]
-    end
-
-    selected = selected_date.strftime(date_format)
-    options << [selected, selected] unless options.any? { |_, date| date == selected }
-
-    options_for_select(options.sort_by { |_, date| date }, selected)
+  # A date of the report period the way its button shows it: the day and the month ("31 października").
+  # The year is not there - it is the year selected for the report.
+  def period_date_text(date)
+    # the names of the months are in the genitive, which is what a date needs
+    "#{date.day} #{I18n.t('date.month_names', :locale => :pl)[date.month]}"
   end
 
   # Query string (starting with &) that keeps the period of the displayed report in a link changing
