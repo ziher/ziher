@@ -10,9 +10,11 @@ $(function () {
             dateFormat: "yy-mm-dd",
             minDate: $.datepicker.parseDate("yy-mm-dd", field.attr("data-min")),
             maxDate: $.datepicker.parseDate("yy-mm-dd", field.attr("data-max")),
-            // one month, the one of the date, with a list to go straight to another month
-            // (the list shows the short names of the months, so it gets the full ones)
-            numberOfMonths: 1,
+            // Three months like in the entry form, with a list to go straight to another month (the
+            // list shows the short names of the months, so it gets the full ones). The month of
+            // the date goes first, not in the middle: in the middle a date in January would start
+            // the calendar in December of the previous year.
+            numberOfMonths: 3,
             showCurrentAtPos: 0,
             changeMonth: true,
             monthNamesShort: $.datepicker.regional["pl"].monthNames,
