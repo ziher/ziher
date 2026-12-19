@@ -8,44 +8,43 @@
 </script>
 
 <div class="row">
-  <div class="col-md-8">
+  <div class="col-md-12">
     <h3><%= @report_header %></h3>
   </div>
-  <div class="col-md-2">
-  <% if not @selected_grant_id.blank? %>
-    <div class="pull-right top-buffer-20">
-      Dotacja: <select class="no-margin" onchange="reloadForGrant(this.value)">
-      <% @grants.each do |grant| %>
-          <option value="<%= grant.id %>" <%= grant.id.to_s == @selected_grant_id.to_s ? 'selected=selected' : '' %>><%= grant.name %></option>
-      <% end %>
-    </select>
-    </div>
-  <% end %>
+</div>
+
+<div class="row top-buffer-20">
+  <div class="col-md-6">
+    <%= link_to '<span class="glyphicon glyphicon-print"></span>&nbsp;&nbsp;Drukuj'.html_safe, @pdf_report_link, class: 'btn btn-sm btn-primary' %>
+    <%= link_to '<span class="glyphicon glyphicon-list"></span>&nbsp;&nbsp;Eksport do CSV'.html_safe, @csv_report_link, class: 'btn btn-sm btn-primary' %>
+    <%= link_to '<span class="glyphicon glyphicon-list"></span>&nbsp;&nbsp;Eksport szczegółowy do CSV'.html_safe, @csv_entries_report_link, class: 'btn btn-sm btn-primary' %>
   </div>
-  <div class="col-md-2">
-    <div class="pull-right top-buffer-20">
-      Rok: <select class="no-margin" onchange="reloadForYear(this.value)">
-      <% @years.each do |year| %>
-          <option value="<%= year %>" <%= year.to_s == @selected_year.to_s ? 'selected=selected' : '' %>><%= year %></option>
-      <% end %>
-    </select>
+  <div class="col-md-6">
+    <div class="row">
+      <div class="col-md-3 col-md-offset-7">
+        <% if not @selected_grant_id.blank? %>
+          <select style="padding: 0; width:100%;" title="Dotacja" aria-label="Dotacja" onchange="reloadForGrant(this.value)">
+            <% @grants.each do |grant| %>
+              <option value="<%= grant.id %>" <%= grant.id.to_s == @selected_grant_id.to_s ? 'selected=selected' : '' %>><%= grant.name %></option>
+            <% end %>
+          </select>
+        <% end %>
+      </div>
+      <div class="col-md-2">
+        <select style="padding: 0; width:100%;" title="Rok" aria-label="Rok" onchange="reloadForYear(this.value)">
+          <% @years.each do |year| %>
+            <option value="<%= year %>" <%= year.to_s == @selected_year.to_s ? 'selected=selected' : '' %>><%= year %></option>
+          <% end %>
+        </select>
+      </div>
     </div>
   </div>
 </div>
 
-<div class="row">
-  <%# under the year: the period right before the buttons, all of it at the right edge %>
-  <div class="col-md-12">
-    <div class="report-toolbar report-toolbar-right top-buffer-20">
-      <%# under the heading, in the line of the period it names %>
-      <div class="report-toolbar-start"><%= period_label %></div>
-      <%= render 'period_select' %>
-      <div>
-        <%= link_to '<span class="glyphicon glyphicon-print"></span>&nbsp;&nbsp;Drukuj'.html_safe, @pdf_report_link, class: 'btn btn-sm btn-primary' %>
-        <%= link_to '<span class="glyphicon glyphicon-list"></span>&nbsp;&nbsp;Eksport do CSV'.html_safe, @csv_report_link, class: 'btn btn-sm btn-primary' %>
-        <%= link_to '<span class="glyphicon glyphicon-list"></span>&nbsp;&nbsp;Eksport szczegółowy do CSV'.html_safe, @csv_entries_report_link, class: 'btn btn-sm btn-primary' %>
-      </div>
-    </div>
+<div class="row top-buffer-20">
+  <div class="col-md-6 report-period-label-line"><%= period_label %></div>
+  <div class="col-md-6">
+    <%= render 'period_select' %>
   </div>
 </div>
 

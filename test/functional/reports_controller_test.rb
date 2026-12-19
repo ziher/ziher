@@ -278,7 +278,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_period_date :to, "2012-03-24", "24 marca"
   end
 
-  test "report for a part of the year should say so under its heading" do
+  test "report for a part of the year should say so in the line of its period" do
     #when
     get finance_report_path(report_params)
 
@@ -302,6 +302,51 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     # the whole year chosen in the lists
     get all_finance_report_path(:year => 2012, :from => "2012-01-01", :to => "2012-12-31")
     assert_select ".report-period-label", 0
+  end
+
+  REPORT_LIST_FUNCTIONS = { "Dotacja" => "reloadForGrant", "Jednostka" => "reloadForUnit", "Rok" => "reloadForYear" }
+
+  test "unit reports should have the print button and the lists in one line, like a journal" do
+    #given
+    grant = grants(:one)
+    Category.create_income_from_grant_for_year(2012, grant)
+
+    #then
+    get finance_report_path(report_params)
+    assert_report_top ["finance_report.pdf"], "Jednostka" => "col-md-10", "Rok" => "col-md-2"
+
+    get finance_one_percent_report_path(report_params)
+    assert_report_top ["finance_one_percent_report.pdf"], "Jednostka" => "col-md-10", "Rok" => "col-md-2"
+
+    get finance_grants_report_path(report_params(:grant_id => grant.id))
+    assert_report_top ["finance_grants_report.pdf"], "Dotacja" => "col-md-3", "Jednostka" => "col-md-7", "Rok" => "col-md-2"
+    assert_select "select[aria-label='Dotacja'] > option[selected][value='#{grant.id}']", :text => grant.name
+
+    get finance_report_path(report_params(SECOND_PERIOD))
+    assert_period_label_in_period_line
+  end
+
+  test "all units reports should have the buttons and the year in one line, like a journal" do
+    #given
+    grant = grants(:one)
+    Category.create_income_from_grant_for_year(2012, grant)
+    detailed_csv = "all_finance_detailed_report.csv"
+
+    #then
+    get all_finance_report_path(:year => 2012)
+    assert_report_top ["all_finance_report.pdf", "all_finance_report.csv", detailed_csv], "Rok" => "col-md-2"
+    assert_select "div.col-md-3.col-md-offset-7 + div.col-md-2 > select[aria-label='Rok']", 1
+
+    get all_finance_one_percent_report_path(:year => 2012)
+    assert_report_top ["all_finance_one_percent_report.pdf", "all_finance_one_percent_report.csv", detailed_csv], "Rok" => "col-md-2"
+    assert_select "div.col-md-3.col-md-offset-7 + div.col-md-2 > select[aria-label='Rok']", 1
+
+    get all_finance_grants_report_path(:year => 2012, :grant_id => grant.id)
+    assert_report_top ["all_finance_grants_report.pdf", "all_finance_grants_report.csv", detailed_csv], "Dotacja" => "col-md-3 col-md-offset-7", "Rok" => "col-md-2"
+    assert_select "select[aria-label='Dotacja'] > option[selected][value='#{grant.id}']", :text => grant.name
+
+    get all_finance_report_path({ :year => 2012 }.merge(SECOND_PERIOD))
+    assert_period_label_in_period_line
   end
 
   test "period should stay when another report is opened" do
@@ -683,6 +728,31 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
   def assert_period_date(edge, date, text)
     assert_select "form.report-period input[name=#{edge}][value='#{date}']"
     assert_select "button#report_period_#{edge}", :text => text
+  end
+
+  def assert_report_top(links, lists)
+    assert_response :success
+    assert_select "div.row > div.col-md-12:only-child > h3", 1
+
+    buttons = "div.row > div.col-md-6:first-child"
+    assert_select "#{buttons} > a.btn.btn-sm.btn-primary", links.size
+    links.each { |link| assert_select "#{buttons} > a.btn[href*='/#{link}']", 1 }
+
+    selects = css_select("#{buttons}:has(> a.btn) + div.col-md-6 > div.row > div > select")
+    assert_equal lists.to_a, selects.map { |list| [list["aria-label"], list.parent["class"]] }
+    selects.each do |list|
+      assert_equal list["aria-label"], list["title"]
+      assert_equal "padding: 0; width:100%;", list["style"]
+      assert_match(/\A#{REPORT_LIST_FUNCTIONS.fetch(list["aria-label"])}\(/, list["onchange"])
+    end
+    assert_no_match(/Rok:|Dotacja:/, response.body)
+
+    assert_select "div.row > div.col-md-6:first-child + div.col-md-6 > form.report-period", 1
+  end
+
+  def assert_period_label_in_period_line
+    assert_response :success
+    assert_select "div.row > div.col-md-6:first-child:has(> .report-period-label) + div.col-md-6 > form.report-period", 1
   end
 
   # Initial and final balance of the finance journal, as the report shows them

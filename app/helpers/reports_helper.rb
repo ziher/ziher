@@ -3,7 +3,7 @@ module ReportsHelper
     return (amount == 0) ? placeholder_for_zero : number_with_precision(amount, :precision => 2).to_s
   end
 
-  # Mark of a report that covers only a part of the year, shown under its heading. The chosen
+  # Mark of a report that covers only a part of the year, shown in the line of its period. The chosen
   # period is remembered between the reports, so a report opened from the menu can be narrowed
   # without anything chosen on its page - the mark says so before the numbers are read or printed.
   def period_label
