@@ -43,6 +43,8 @@ class JournalsController < ApplicationController
       redirect_to default_finance_journal_path
     end
 
+    @totals = JournalTotals.new(@journal, @period)
+
     @categories_expense = Category.find_by_year_and_type(@journal.year, true)
     @categories_income = Category.find_by_year_and_type(@journal.year, false)
     all_entries = @journal.entries.includes({ items: [:category, :grants, { item_grants: :grant }] }).order('date', 'id')

@@ -87,7 +87,7 @@
       </th>
       <th colspan="<%= @categories_expense.length + 2 %>" class="balance" id="initial-balance">
         <span class="pull-left"><small>
-          <%= number_with_precision(@journal.initial_balance, :precision => 2) %> zł
+          <%= number_with_precision(@totals.initial_balance, :precision => 2) %> zł
         </small></span>
       </th>
     </tr>
@@ -97,7 +97,7 @@
       </th>
       <th colspan="<%= @categories_expense.length + 2 %>" class="balance" id="initial-balance" style="border-top: none; border-bottom: none">
         <span class="pull-left"><small>
-          <%= number_with_precision(@journal.initial_balance_one_percent, :precision => 2) %> zł
+          <%= number_with_precision(@totals.initial_balance_one_percent, :precision => 2) %> zł
         </small></span>
       </th>
 
@@ -107,7 +107,7 @@
           <th colspan="<%= @categories_income.length %>" class="balance-label" style="border-top: none; border-bottom: none"><span class="pull-right text-muted"><small>w tym <%= grant.name %>:</small></span></th>
           <th colspan="<%= @categories_expense.length + 2 %>" class="balance" id="initial-balance" style="border-top: none; border-bottom: none">
             <span class="pull-left"><small>
-              <%= number_with_precision(@journal.initial_balance_for_grant(grant), :precision => 2) %> zł
+              <%= number_with_precision(@totals.initial_balance_for_grant(grant), :precision => 2) %> zł
             </small></span>
           </th>
         </tr>
@@ -216,31 +216,31 @@
       <% @categories_income.each do |category| %>
         <td class="income income_<%= category.id %> text-right" title="<%=category.name%>">
           <small>
-            <% print_formatted_amount(@journal.get_sum_for_category(category)) %>
+            <% print_formatted_amount(@totals.get_sum_for_category(category)) %>
           </small>
         </td>
       <% end %>
 
       <td class="income income_all text-right" title="<%=t 'helpers.label.journal.income_all'%>">
         <small>
-          <% print_formatted_amount(@journal.get_income_sum) %>
+          <% print_formatted_amount(@totals.get_income_sum) %>
         </small>
       </td>
       <td class="balance text-right" title="<%=t 'helpers.label.journal.balance'%>">
-        <small class="<%= @journal.get_final_balance < 0 ? 'text-danger' : '' %>">
-          <%= number_with_precision(@journal.get_final_balance, :precision => 2) %> zł
+        <small class="<%= @totals.get_final_balance < 0 ? 'text-danger' : '' %>">
+          <%= number_with_precision(@totals.get_final_balance, :precision => 2) %> zł
         </small>
       </td>
       <td class="expense expense_all text-right" title="<%=t 'helpers.label.journal.expense_all'%>">
         <small>
-          <% print_formatted_journal_sums_with_grants(t('helpers.label.journal.expense_all'), @journal) %>
+          <% print_formatted_journal_sums_with_grants(t('helpers.label.journal.expense_all'), @totals) %>
         </small>
       </td>
 
       <% @categories_expense.each do |category| %>
         <td class="expense expense_<%= category.id %> text-right" title="<%=category.name%>">
           <small>
-            <% print_formatted_journal_sums_for_categories_with_grants(category, @journal) %>
+            <% print_formatted_journal_sums_for_categories_with_grants(category, @totals) %>
           </small>
         </td>
       <% end %>
@@ -251,8 +251,8 @@
       <th colspan="<%= @categories_income.length %>" class="balance-label"><span class="pull-right text-muted"><small>Saldo końcowe:</small></span></th>
       <th colspan="<%= @categories_expense.length + 2 %>" class="balance" id="initial-balance">
         <span class="pull-left">
-          <small class="<%= @journal.get_final_balance < 0 ? 'text-danger' : '' %>">
-            <%= number_with_precision(@journal.get_final_balance, :precision => 2) %> zł
+          <small class="<%= @totals.get_final_balance < 0 ? 'text-danger' : '' %>">
+            <%= number_with_precision(@totals.get_final_balance, :precision => 2) %> zł
           </small>
         </span>
       </th>
@@ -262,7 +262,7 @@
       <th colspan="<%= @categories_income.length %>" class="balance-label" style="border-top: none"><span class="pull-right text-muted"><small>w tym 1,5%:</small></span></th>
       <th colspan="<%= @categories_expense.length + 2 %>" class="balance" id="initial-balance" style="border-top: none">
         <span class="pull-left"><small>
-          <%= number_with_precision(@journal.get_final_balance_one_percent, :precision => 2) %> zł
+          <%= number_with_precision(@totals.get_final_balance_one_percent, :precision => 2) %> zł
         </small></span>
       </th>
     </tr>
@@ -273,7 +273,7 @@
         <th colspan="<%= @categories_income.length %>" class="balance-label" style="border-top: none"><span class="pull-right text-muted"><small>w tym <%= grant.name %>:</small></span></th>
         <th colspan="<%= @categories_expense.length + 2 %>" class="balance" id="initial-balance" style="border-top: none">
           <span class="pull-left"><small>
-            <%= number_with_precision(@journal.get_final_balance_for_grant(grant), :precision => 2) %> zł
+            <%= number_with_precision(@totals.get_final_balance_for_grant(grant), :precision => 2) %> zł
           </small></span>
         </th>
       </tr>
