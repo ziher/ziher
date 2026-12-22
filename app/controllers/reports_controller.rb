@@ -4,8 +4,7 @@ class ReportsController < ApplicationController
   TOTAL_BALANCE_INCOME_KEY = "total_balance_income"
   TOTAL_BALANCE_EXPENSE_KEY = "total_balance_expense"
 
-  REPORT_DATE_FORMAT = "%Y-%m-%d"
-  REPORT_DATE_PATTERN = /\A\d{4}-\d{2}-\d{2}\z/
+  REPORT_DATE_FORMAT = YearPeriod::DATE_FORMAT
   REPORT_YEAR_PATTERN = /\A\d{4}\z/
 
   helper ReportsHelper
@@ -128,7 +127,7 @@ class ReportsController < ApplicationController
         end
 
         response.headers['Content-Type'] = 'text/csv"'
-        response.headers['Content-Disposition'] = "attachment; filename=\"ziher_calosciowe_sprawozdanie_finansowe_za_#{session[:current_year]}#{period_filename_suffix}.csv\""
+        response.headers['Content-Disposition'] = "attachment; filename=\"ziher_calosciowe_sprawozdanie_finansowe_za_#{session[:current_year]}#{period_filename_suffix('_')}.csv\""
 
         render template: 'reports/all_finance'
       }
@@ -173,7 +172,7 @@ class ReportsController < ApplicationController
         end
 
         response.headers['Content-Type'] = 'text/csv"'
-        response.headers['Content-Disposition'] = "attachment; filename=\"ziher_calosciowe_sprawozdanie_finansowe_1_procent_za_#{session[:current_year]}#{period_filename_suffix}.csv\""
+        response.headers['Content-Disposition'] = "attachment; filename=\"ziher_calosciowe_sprawozdanie_finansowe_1_procent_za_#{session[:current_year]}#{period_filename_suffix('_')}.csv\""
 
         render template: 'reports/all_finance'
       }
@@ -221,7 +220,7 @@ class ReportsController < ApplicationController
         end
 
         response.headers['Content-Type'] = 'text/csv"'
-        response.headers['Content-Disposition'] = "attachment; filename=\"ziher_calosciowe_sprawozdanie_finansowe_dotacja_za_#{session[:current_year]}#{period_filename_suffix}.csv\""
+        response.headers['Content-Disposition'] = "attachment; filename=\"ziher_calosciowe_sprawozdanie_finansowe_dotacja_za_#{session[:current_year]}#{period_filename_suffix('_')}.csv\""
 
         render template: 'reports/all_finance'
       }
@@ -245,7 +244,7 @@ class ReportsController < ApplicationController
     respond_to do |format|
       format.csv {
         response.headers['Content-Type'] = 'text/csv"'
-        response.headers['Content-Disposition'] = "attachment; filename=\"ziher_calosciowe_szczegolowe_sprawozdanie_finansowe_za_#{@selected_year}#{period_filename_suffix}.csv\""
+        response.headers['Content-Disposition'] = "attachment; filename=\"ziher_calosciowe_szczegolowe_sprawozdanie_finansowe_za_#{@selected_year}#{period_filename_suffix('_')}.csv\""
 
         render template: 'reports/all_finance_detailed'
       }
@@ -275,72 +274,9 @@ class ReportsController < ApplicationController
     end
   end
 
-  # Reads the optional period of the report from params[:from] and params[:to]. Without them the
-  # report covers the whole selected year, exactly as it did before the periods were introduced.
-  # The period has to fit in the selected year, because the journals and the categories are yearly.
-  #
-  # Sets:
-  #  @report_period - range of dates, nil for the whole year
-  #  @period_params - params to add to the links to keep the period, empty for the whole year
   def set_report_period
-    @report_period = nil
-    @period_params = {}
-
-    year = report_period_year
-    @period_min = year.nil? ? nil : Date.new(year, 1, 1)
-    @period_max = year.nil? ? nil : Date.new(year, 12, 31)
-
-    from_param = params[:from]
-    to_param = params[:to]
-
-    # a report opened without a period shows the period chosen before, see remembered_report_period
-    from_param, to_param = remembered_report_period(year) if from_param.blank? && to_param.blank?
-    return if from_param.blank? && to_param.blank?
-
-    # without a proper year there is nothing to check the period against
-    if year.nil?
-      reject_report_period
-      return
-    end
-
-    from = from_param.blank? ? @period_min : parse_report_date(from_param)
-    to = to_param.blank? ? @period_max : parse_report_date(to_param)
-
-    if from.nil? || to.nil? || from.year != year || to.year != year || from > to
-      reject_report_period
-      return
-    end
-
-    # the whole year given explicitly is still just the whole year - this is how it is chosen in
-    # the period selector (from 1 January to 31 December)
-    if from == @period_min && to == @period_max
-      session.delete(:report_period) if request.format.html?
-      return
-    end
-
-    @report_period = from..to
-    @period_params = { :year => year, :from => from.strftime(REPORT_DATE_FORMAT), :to => to.strftime(REPORT_DATE_FORMAT) }
-
-    session[:report_period] = @period_params.stringify_keys if request.format.html?
-  end
-
-  # The period chosen on a report page is remembered, so that it stays when another report is opened
-  # from the menu - until the whole year is chosen or the selected year changes.
-  # Only pages use it. Printouts and exports do not: their links say what period they are for, and
-  # a link without a period has to give the whole year also when a period was chosen in another
-  # browser tab in the meantime.
-  #
-  # Returns the remembered dates (as given in the params), nothing when there is no period to use.
-  def remembered_report_period(year)
-    remembered = session[:report_period]
-    return nil if remembered.nil? || !request.format.html?
-
-    if remembered["year"] != year
-      session.delete(:report_period)
-      return nil
-    end
-
-    [remembered["from"], remembered["to"]]
+    @period_year = report_period_year
+    @period = selected_period(@period_year)
   end
 
   # Selected year as a number, nil when it is not a year - the same value the reports use as the
@@ -352,47 +288,20 @@ class ReportsController < ApplicationController
     year.to_i
   end
 
-  # Date.strptime alone is not enough: it ignores whatever follows the date ("2026-10-311" is
-  # 2026-10-31 for it) and accepts dates without the leading zeros
-  def parse_report_date(value)
-    return nil unless value.is_a?(String) && REPORT_DATE_PATTERN.match?(value)
-
-    Date.strptime(value, REPORT_DATE_FORMAT)
-  rescue ArgumentError
-    nil
-  end
-
-  # A report silently falling back to the whole year would show wrong numbers for the requested
-  # period, so a wrong period is never ignored.
-  def reject_report_period
-    if request.format.html?
-      session.delete(:report_period)
-      kept_params = params.permit(:year, :unit_id, :grant_id).to_h.symbolize_keys.compact_blank
-      redirect_to url_for(kept_params.merge(:only_path => true)), alert: 'Niepoprawny okres sprawozdania - daty należy podać w formacie RRRR-MM-DD, obie muszą być z wybranego roku, a data początkowa nie może być późniejsza niż końcowa.'
-    else
-      head :bad_request
-    end
-  end
-
   # Params of a link to another format of the displayed report. A link to a report for a period
   # carries everything that selects the report (the period with its year, the unit and the grant),
   # because the unit and the grant remembered in the session could have been changed in another
   # browser tab in the meantime. Links of the whole year reports stay as they were.
   def report_link_params(format)
-    link_params = @period_params.dup
+    link_params = period_params
 
     unless link_params.empty?
+      link_params[:year] = @period_year
       link_params[:unit_id] = @selected_unit_id unless @selected_unit_id.blank?
       link_params[:grant_id] = @selected_grant_id unless @selected_grant_id.blank?
     end
 
     link_params.merge(:format => format)
-  end
-
-  def period_filename_suffix
-    return "" if @report_period.nil?
-
-    "_od_#{@period_params[:from]}_do_#{@period_params[:to]}"
   end
 
   def set_report_global_variables(unit_id = nil)
@@ -522,9 +431,9 @@ class ReportsController < ApplicationController
   # of the journals it gives the balance from the first day of the period, so the balance one period
   # ends with is always the balance the next one starts with.
   def get_balance_change_before_period(journal_type, year, amount_type, grant_id = nil, unit_id = nil)
-    return 0 if @report_period.nil?
+    return 0 if @period.nil?
 
-    period_start = @report_period.first
+    period_start = @period.first
     return 0 if period_start == period_start.beginning_of_year
 
     before_period = period_start.beginning_of_year..(period_start - 1.day)
@@ -536,7 +445,7 @@ class ReportsController < ApplicationController
   end
 
   # Sums of the items for every category of the year, by default from the entries of the report period
-  def get_categories_hash(journal_type, year, amount_type, grant_id = nil, unit_id = nil, period = @report_period)
+  def get_categories_hash(journal_type, year, amount_type, grant_id = nil, unit_id = nil, period = @period)
     hash = Hash.new
 
     categories = Category.where(:year => year)
@@ -568,7 +477,7 @@ class ReportsController < ApplicationController
   end
 
   def get_report_start_date(report_year)
-    return @report_period.first.strftime(REPORT_DATE_FORMAT) unless @report_period.nil?
+    return @period.first.strftime(REPORT_DATE_FORMAT) unless @period.nil?
 
     report_year.to_s + '-01-01'
   end
@@ -576,7 +485,7 @@ class ReportsController < ApplicationController
   def get_report_end_date(report_year)
     # a period given explicitly ends on its last day, also when that day is still to come - the sums
     # are counted to that day as well
-    return @report_period.last.strftime(REPORT_DATE_FORMAT) unless @report_period.nil?
+    return @period.last.strftime(REPORT_DATE_FORMAT) unless @period.nil?
 
     if report_year.to_i == Time.now.year.to_i
       return Time.now.strftime("%Y-%m-%d")

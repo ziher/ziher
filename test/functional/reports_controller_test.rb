@@ -176,21 +176,21 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
     #then
     assert_redirected_to finance_report_path(report_params)
-    assert_not_nil flash[:alert]
+    assert_not_nil flash[:wrong_period]
   end
 
   test "should not show report for a period ending before it starts" do
     get finance_report_path(report_params(:from => "2012-03-25", :to => "2012-03-24"))
 
     assert_redirected_to finance_report_path(report_params)
-    assert_not_nil flash[:alert]
+    assert_not_nil flash[:wrong_period]
   end
 
   test "should not show report for a period that is not a date" do
     get finance_report_path(report_params(:from => "wczoraj"))
 
     assert_redirected_to finance_report_path(report_params)
-    assert_not_nil flash[:alert]
+    assert_not_nil flash[:wrong_period]
   end
 
   test "should not show report for a period with anything after the date" do
@@ -199,7 +199,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       get finance_report_path(report_params(:from => from, :to => "2012-12-31"))
 
       assert_redirected_to finance_report_path(report_params), "period from #{from.inspect} should be rejected"
-      assert_not_nil flash[:alert]
+      assert_not_nil flash[:wrong_period]
     end
   end
 
@@ -207,11 +207,11 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     # year 0 exists for Ruby, so the dates below are in the "selected year"
     get finance_report_path(report_params(:year => 0, :from => "0000-01-01", :to => "0000-03-31"))
     assert_response :redirect
-    assert_not_nil flash[:alert]
+    assert_not_nil flash[:wrong_period]
 
     get finance_report_path(report_params(:year => "2012abc", :from => "2012-01-01", :to => "2012-03-24"))
     assert_response :redirect
-    assert_not_nil flash[:alert]
+    assert_not_nil flash[:wrong_period]
   end
 
   test "should not export csv for a period when the year is not a year" do
@@ -452,7 +452,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
     get finance_report_path(:from => "2011-03-25", :to => "2011-12-31")
     assert_response :redirect
-    assert_not_nil flash[:alert]
+    assert_not_nil flash[:wrong_period]
   end
 
   test "finance report for a one day period should count only the entries from that day" do

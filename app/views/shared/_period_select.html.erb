@@ -1,18 +1,13 @@
 <%# Wybór okresu sprawozdania - od dnia do dnia (włącznie) w wybranym roku; od 1 stycznia do 31 grudnia to cały rok %>
-<% unless @period_min.nil? %>
+<% unless year.nil? %>
   <%
-    date_format = ReportsController::REPORT_DATE_FORMAT
-    period = @report_period || (@period_min..@period_max)
-    year_edges = { :min => @period_min.strftime(date_format), :max => @period_max.strftime(date_format) }
-
-    # what selects the displayed report besides the period - sent explicitly, because the unit and
-    # the grant remembered in the session could have been changed in another browser tab
-    selection = { :year => @period_min.year, :unit_id => @selected_unit_id.presence, :grant_id => @selected_grant_id.presence }.compact
+    whole_year = YearPeriod.to_params(YearPeriod.whole_year(year))
+    shown = period || YearPeriod.whole_year(year)
 
     # the two dates of the period, with their labels
-    dates = { :from => ['Okres od', period.first], :to => ['do', period.last] }
+    dates = { :from => ['Okres od', shown.first], :to => ['do', shown.last] }
   %>
-  <%= form_tag @report_link, :method => :get, :class => 'report-period' do %>
+  <%= form_tag url, :method => :get, :class => 'report-period' do %>
     <% selection.each do |name, value| %>
       <%= hidden_field_tag name, value, :id => nil %>
     <% end %>
@@ -23,8 +18,8 @@
           year - see reports.js. The date is sent in the field, which the calendar belongs to; the
           field is not seen and lies over the button, so the calendar opens right under the button. %>
       <span class="report-period-date">
-        <%= text_field_tag edge, date.strftime(date_format), :id => nil, :readonly => true, :tabindex => -1, :autocomplete => 'off',
-                           'aria-label' => "#{label}, data", :data => year_edges %>
+        <%= text_field_tag edge, date.strftime(YearPeriod::DATE_FORMAT), :id => nil, :readonly => true, :tabindex => -1, :autocomplete => 'off',
+                           'aria-label' => "#{label}, data", :data => { :min => whole_year[:from], :max => whole_year[:to] } %>
         <button type="button" id="report_period_<%= edge %>" class="form-control input-sm ui-datepicker-trigger"
                 aria-haspopup="true" aria-label="<%= label %>: <%= period_date_text(date) %>, zmień">
           <span><%= period_date_text(date) %></span>

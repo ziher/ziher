@@ -15,17 +15,17 @@
 
   @journals.each do |journal|
 
-    if @report_period.nil?
+    if @period.nil?
       entries = journal.entries
       initial_balance_date = "#{journal.year}-01-01"
       initial_balance = journal.initial_balance
       initial_balance_one_percent = journal.initial_balance_one_percent
     else
       # report for a part of the year starts with the balances from the day before the period
-      day_before_period = @report_period.first - 1.day
+      day_before_period = @period.first - 1.day
 
-      entries = journal.entries.select { |entry| @report_period.cover?(entry.date) }
-      initial_balance_date = @report_period.first.strftime("%Y-%m-%d")
+      entries = journal.entries.select { |entry| @period.cover?(entry.date) }
+      initial_balance_date = @period.first.strftime("%Y-%m-%d")
       initial_balance = journal.get_balance(day_before_period)
       initial_balance_one_percent = journal.get_balance_one_percent(day_before_period)
     end

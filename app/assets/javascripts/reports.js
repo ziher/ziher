@@ -1,4 +1,4 @@
-// The two dates of the report period (reports/_period_select) are buttons, each opening a calendar
+// The two dates of the report period (shared/_period_select) are buttons, each opening a calendar
 // of the selected year. The report is loaded again as soon as a day is picked, like after choosing
 // the unit or the year.
 $(function () {

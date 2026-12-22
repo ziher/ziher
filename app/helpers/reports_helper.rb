@@ -7,16 +7,9 @@ module ReportsHelper
   # period is remembered between the reports, so a report opened from the menu can be narrowed
   # without anything chosen on its page - the mark says so before the numbers are read or printed.
   def period_label
-    return if @report_period.nil?
+    return if @period.nil?
 
     content_tag(:span, "część roku: od #{@report_start_date} do #{@report_end_date}", :class => 'label label-warning report-period-label')
-  end
-
-  # A date of the report period the way its button shows it: the day and the month ("31 października").
-  # The year is not there - it is the year selected for the report.
-  def period_date_text(date)
-    # the names of the months are in the genitive, which is what a date needs
-    "#{date.day} #{I18n.t('date.month_names', :locale => :pl)[date.month]}"
   end
 
   # Query string (starting with &) that keeps the period of the displayed report in a link changing
@@ -24,8 +17,8 @@ module ReportsHelper
   # depend on what was selected in another browser tab in the meantime.
   # Empty for the whole year reports - their links stay as they were.
   def period_query(kept_selections = {})
-    return "" if @period_params.empty?
+    return "" if @period.nil?
 
-    "&" + @period_params.merge(kept_selections.compact_blank).to_query
+    "&" + YearPeriod.to_params(@period).merge(:year => @period_year).merge(kept_selections.compact_blank).to_query
   end
 end
