@@ -1,0 +1,8 @@
+<% if hidden > 0 %>
+  <tr class="report-period-hidden">
+    <td colspan="<%= colspan %>" class="warning text-center">
+      Nie pokazano <%= hidden %> <%= hidden == 1 ? 'wpisu' : 'wpisów' %> spoza tej części roku.
+      <%= link_to 'Pokaż cały rok', whole_year_path(url, year, selection), :class => 'report-period-whole-year' %>
+    </td>
+  </tr>
+<% end %>

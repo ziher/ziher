@@ -37,4 +37,21 @@ class ActionDispatch::IntegrationTest
     assert_select "form.report-period input[name=to][value=?]", to
     assert_select "form.report-period > a.report-period-whole-year[href*='from=#{from[0, 4]}-01-01'][href*='to=#{from[0, 4]}-12-31']", :text => "Pokaż cały rok"
   end
+
+  def assert_entries_outside_period(text)
+    if text.nil?
+      assert_select "tr.report-period-hidden", 0
+    else
+      assert_select "table tr:last-child.report-period-hidden > td", :text => /\A\s*#{Regexp.escape(text)}\s+Pokaż cały rok\s*\z/
+      assert_select "tr.report-period-hidden a.report-period-whole-year[href=?]", css_select("form.report-period > a.report-period-whole-year").first["href"], :text => "Pokaż cały rok"
+    end
+  end
+
+  def with_printouts_as_html
+    pdf_from_string = WickedPdf.instance_method(:pdf_from_string)
+    WickedPdf.send(:define_method, :pdf_from_string) { |html, *| html }
+    yield
+  ensure
+    WickedPdf.send(:define_method, :pdf_from_string, pdf_from_string)
+  end
 end

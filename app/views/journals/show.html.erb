@@ -68,6 +68,9 @@
 
 </div>
 
+<% period_filter = journal_period_filter(@journal, @items) %>
+<%= render 'shared/period_select', period_filter.merge(:period => @period) %>
+
 <div class="row top-buffer-40">
   <div class="col-md-8">
     <%== pagy_nav(@pagy, size: 10) if @page != 0 %>
@@ -83,7 +86,7 @@
     <tr>
       <th colspan="<%= @categories_income.length + 4 %>" class="balance-label" title="<%=@journal.journal_type.name%> dla <%= @journal.unit.name %>, <%=@journal.year%>">
         <span class="pull-left label label-default" style="font-size: 85%;"><%= @journal.opened_from_info %></span>
-        <span class="pull-right text-muted"><small>Saldo początkowe:</small></span>
+        <span class="pull-right text-muted"><small>Saldo początkowe<%= " z dnia #{@period.first}" unless @period.nil? %>:</small></span>
       </th>
       <th colspan="<%= @categories_expense.length + 2 %>" class="balance" id="initial-balance">
         <span class="pull-left"><small>
@@ -248,7 +251,7 @@
 
     <tr>
       <th colspan="4"></th>
-      <th colspan="<%= @categories_income.length %>" class="balance-label"><span class="pull-right text-muted"><small>Saldo końcowe:</small></span></th>
+      <th colspan="<%= @categories_income.length %>" class="balance-label"><span class="pull-right text-muted"><small>Saldo końcowe<%= " na dzień #{@period.last}" unless @period.nil? %>:</small></span></th>
       <th colspan="<%= @categories_expense.length + 2 %>" class="balance" id="initial-balance">
         <span class="pull-left">
           <small class="<%= @totals.get_final_balance < 0 ? 'text-danger' : '' %>">
@@ -279,6 +282,7 @@
       </tr>
     <% end %>
 
+    <%= render 'shared/period_hidden_entries', period_filter.merge(:hidden => @entries_outside_period, :colspan => @categories_income.length + @categories_expense.length + 6) %>
   </tfoot>
 </table>
 

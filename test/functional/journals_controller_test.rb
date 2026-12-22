@@ -110,4 +110,374 @@ class JournalsControllerTest < ActionDispatch::IntegrationTest
     assert_equal expected_one_percent, entry_row[one_percent_column]
   end
 
+  FIRST_PART = { :from => "2012-01-01", :to => "2012-03-24" }
+  SECOND_PART = { :from => "2012-03-25", :to => "2012-12-31" }
+
+  test "journal for a part of the year should show only the entries of that part" do
+    #when
+    get journal_path(@journal, FIRST_PART)
+
+    #then
+    assert_response :success
+    assert_equal ["EntryOne", "EntryTwo"], shown_entries
+
+    #when
+    get journal_path(@journal, SECOND_PART)
+
+    #then
+    assert_equal ["EntryFour"], shown_entries
+  end
+
+  test "journal for a part of the year should show the balances and the sums of that part" do
+    #when
+    get journal_path(@journal, SECOND_PART)
+
+    #then
+    assert_select "th", /Saldo początkowe z dnia 2012-03-25:/
+    assert_select "th", /Saldo końcowe na dzień 2012-12-31:/
+    assert_equal [amount(-103.56), amount(66.44)], shown_balances
+    assert_equal [number_with_precision(170, :precision => 2), "-"], shown_sums
+
+    #when
+    get journal_path(@journal, FIRST_PART)
+
+    #then
+    assert_select "th", /Saldo początkowe z dnia 2012-01-01:/
+    assert_select "th", /Saldo końcowe na dzień 2012-03-24:/
+    assert_equal [amount(200), amount(-103.56)], shown_balances
+    assert_equal ["-", number_with_precision(303.56, :precision => 2)], shown_sums
+  end
+
+  test "journal for the whole year should not change" do
+    #when
+    get journal_path(@journal)
+
+    #then
+    assert_equal ["EntryOne", "EntryTwo", "EntryFour"], shown_entries
+    assert_equal ["1.", "2.", "3."], shown_numbers
+    assert_select "th", /Saldo początkowe:/
+    assert_select "th", /Saldo końcowe:/
+    assert_equal [amount(200), amount(66.44)], shown_balances
+    assert_equal [number_with_precision(170, :precision => 2), number_with_precision(303.56, :precision => 2)], shown_sums
+    assert_whole_year
+    assert_entries_outside_period nil
+    assert_select "a[href=?]", journal_path(@journal, :format => :pdf)
+    assert_select "a[href=?]", journal_path(@journal, :format => :csv)
+    assert_select "form.report-period[action=?]", journal_path(@journal)
+    assert_select "form.report-period input[name=from][value='2012-01-01'][data-min='2012-01-01'][data-max='2012-12-31']"
+    assert_select "form.report-period input[name=to][value='2012-12-31']"
+  end
+
+  test "period given as the whole year should be just the whole year" do
+    #when
+    get journal_path(@journal, :from => "2012-01-01", :to => "2012-12-31")
+
+    #then
+    assert_response :success
+    assert_equal ["EntryOne", "EntryTwo", "EntryFour"], shown_entries
+    assert_whole_year
+    assert_select "a[href=?]", journal_path(@journal, :format => :pdf)
+  end
+
+  test "entries should have the numbers they have in the journal of the whole year" do
+    #when
+    get journal_path(@journal, SECOND_PART)
+
+    #then
+    assert_equal ["3."], shown_numbers
+  end
+
+  test "journal for a part of the year should say so and keep the period in the links" do
+    #when
+    get journal_path(@journal, SECOND_PART)
+
+    #then
+    assert_part_of_year "2012-03-25", "2012-12-31"
+    assert_select "button#report_period_from", :text => "25 marca"
+    assert_select "button#report_period_to", :text => "31 grudnia"
+    assert_select "form.report-period a.report-period-whole-year[href=?]", journal_path(@journal, :from => "2012-01-01", :to => "2012-12-31")
+
+    assert_select "a[href=?]", journal_path(@journal, SECOND_PART.merge(:format => :pdf))
+    assert_select "a[href=?]", journal_path(@journal, SECOND_PART.merge(:format => :csv))
+    assert_select "a[href=?]", new_entry_path(:journal_id => @journal.id, :is_expense => true)
+    assert_select "a[href=?]", edit_entry_path(entries(:income_one))
+  end
+
+  test "journal for a part of the year should say how many entries it does not show" do
+    #when
+    get journal_path(@journal, SECOND_PART)
+
+    #then
+    assert_entries_outside_period "Nie pokazano 2 wpisów spoza tej części roku."
+
+    #when
+    get journal_path(@journal, FIRST_PART)
+
+    #then
+    assert_entries_outside_period "Nie pokazano 1 wpisu spoza tej części roku."
+
+    #when
+    get journal_path(@journal, :from => "2012-01-01", :to => "2012-03-23")
+
+    #then
+    assert_empty shown_entries
+    assert_entries_outside_period "Nie pokazano 3 wpisów spoza tej części roku."
+
+    #when
+    get journal_path(@journal, :from => "2012-03-24", :to => "2012-03-25")
+
+    #then
+    assert_equal 3, shown_entries.size
+    assert_entries_outside_period nil
+
+    #when
+    get journal_path(@journal, SECOND_PART.merge(:format => :csv))
+
+    #then
+    assert_no_match(/Nie pokazano/, response.body)
+  end
+
+  test "pages of a journal for a part of the year should keep the period" do
+    #given
+    20.times do
+      Entry.create!(:journal => @journal, :date => "2012-02-01", :name => "more", :document_number => "document number", :is_expense => true,
+                    :items => [Item.new(:category => categories(:five), :amount => 1)])
+    end
+
+    #when
+    get journal_path(@journal, FIRST_PART.merge(:items => 20))
+
+    #then
+    assert_equal 20, shown_entries.size
+    assert_select "a[href*='page=2']"
+    assert_select "form.report-period input[type=hidden][name=items][value='20']"
+    assert_entries_outside_period "Nie pokazano 1 wpisu spoza tej części roku."
+
+    #when
+    get journal_path(@journal, :items => 20, :page => 2)
+
+    #then
+    assert_equal ["EntryOne", "EntryTwo"], shown_entries
+    assert_equal ["21.", "22."], shown_numbers
+    assert_entries_outside_period "Nie pokazano 1 wpisu spoza tej części roku."
+
+    #when
+    get journal_path(@journal, SECOND_PART.merge(:items => 20))
+
+    #then
+    assert_equal ["EntryFour"], shown_entries
+    assert_equal ["23."], shown_numbers
+  end
+
+  test "page after the last one should be the last one" do
+    #given
+    20.times do
+      Entry.create!(:journal => @journal, :date => "2012-02-01", :name => "more", :document_number => "document number", :is_expense => true,
+                    :items => [Item.new(:category => categories(:five), :amount => 1)])
+    end
+    get journal_path(@journal, :items => 20, :page => 2)
+    assert_equal ["EntryOne", "EntryTwo", "EntryFour"], shown_entries
+
+    #when
+    get journal_path(journals(:bank_2012), SECOND_PART)
+    get journal_path(@journal, :items => 20, :page => 2)
+
+    #then
+    assert_part_of_year "2012-03-25", "2012-12-31"
+    assert_equal ["EntryFour"], shown_entries
+    assert_equal ["23."], shown_numbers
+
+    #when
+    get journal_path(@journal, :items => 20, :page => 7, :from => "2012-01-01", :to => "2012-12-31")
+
+    #then
+    assert_response :success
+    assert_equal ["EntryOne", "EntryTwo", "EntryFour"], shown_entries
+  end
+
+  test "journal csv for a part of the year should have only the entries of that part" do
+    #when
+    get journal_path(@journal, SECOND_PART.merge(:format => :csv))
+
+    #then
+    assert_response :success
+    assert_includes response.headers['Content-Disposition'], "za 2012 od 2012-03-25 do 2012-12-31.csv"
+    rows = response.body.split("\n").map { |line| line.split("\t") }
+    assert_equal ["EntryFour"], rows.drop(1).map { |row| row[rows.first.index("Opis")] }
+
+    #when
+    get journal_path(@journal, :format => :csv)
+
+    #then
+    assert_includes response.headers['Content-Disposition'], "za 2012.csv"
+    rows = response.body.split("\n").map { |line| line.split("\t") }
+    assert_equal 3, rows.drop(1).size
+  end
+
+  test "should print journal for a part of the year" do
+    journal_types(:finance).update!(:name => "Książka finansowa")
+
+    get journal_path(@journal, SECOND_PART.merge(:format => :pdf))
+
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+  end
+
+  test "journal printout for a part of the year should say so in its heading" do
+    journal_types(:finance).update!(:name => "Książka finansowa")
+
+    with_printouts_as_html do
+      #when
+      get journal_path(@journal, SECOND_PART.merge(:format => :pdf))
+
+      #then
+      assert_select "td b span", :text => "za okres od 2012-03-25 do 2012-12-31"
+      assert_select "th", /Saldo początkowe z dnia 2012-03-25:/
+      assert_select "th", /Saldo końcowe na dzień 2012-12-31:/
+      assert_no_match(/Nie pokazano/, response.body)
+
+      #when
+      get journal_path(@journal, :format => :pdf)
+
+      #then
+      assert_no_match(/za okres/, response.body)
+      assert_select "th", /Saldo początkowe:/
+    end
+  end
+
+  test "should not show journal for a wrong period" do
+    [{ :from => "wczoraj" }, { :from => "2011-12-31", :to => "2012-03-24" }, { :from => "2012-03-25", :to => "2012-03-24" }].each do |period|
+      get journal_path(@journal, period)
+
+      assert_redirected_to journal_path(@journal), "period #{period.inspect} should be rejected"
+      assert_match "Niepoprawny okres", flash[:wrong_period]
+    end
+
+    Item.create!(:entry => entries(:expense_one), :category => categories(:seven), :amount => 1000)
+    get journal_path(@journal, :from => "wczoraj")
+    follow_redirect!
+    assert_select ".alert-danger", /Niepoprawny okres/
+    assert_select ".alert-danger", /Saldo końcowe .* jest ujemne/
+
+    get journal_path(@journal, :format => :csv, :from => "2013-01-01")
+    assert_response :bad_request
+
+    get journal_path(@journal, :format => :pdf, :from => "2013-01-01")
+    assert_response :bad_request
+  end
+
+  test "journal opened again should show the remembered part of the year" do
+    #given
+    get journal_path(@journal, SECOND_PART)
+
+    #when
+    get journal_path(@journal)
+
+    #then
+    assert_equal ["EntryFour"], shown_entries
+    assert_part_of_year "2012-03-25", "2012-12-31"
+    assert_select "a[href=?]", journal_path(@journal, SECOND_PART.merge(:format => :pdf))
+
+    #when
+    get journal_path(journals(:bank_2012))
+
+    #then
+    assert_part_of_year "2012-03-25", "2012-12-31"
+  end
+
+  test "journal should show the whole year again after the whole year is chosen" do
+    #given
+    get journal_path(@journal, SECOND_PART)
+
+    #when
+    get journal_path(@journal, :from => "2012-01-01", :to => "2012-12-31")
+    get journal_path(@journal)
+
+    #then
+    assert_equal ["EntryOne", "EntryTwo", "EntryFour"], shown_entries
+    assert_whole_year
+  end
+
+  test "part of the year should stay when the unit is chosen and be forgotten with another year" do
+    #given
+    get journal_path(@journal, SECOND_PART)
+
+    #when
+    get journals_url, params: { :unit_id => @journal.unit.id, :journal_type_id => @journal.journal_type.id, :year => @journal.year }
+
+    #then
+    assert_redirected_to journal_path(@journal)
+    follow_redirect!
+    assert_part_of_year "2012-03-25", "2012-12-31"
+
+    #when
+    get journals_url, params: { :unit_id => @journal.unit.id, :journal_type_id => @journal.journal_type.id, :year => 2011 }
+
+    #then
+    assert_redirected_to journal_path(journals(:finance_2011))
+    follow_redirect!
+    assert_equal ["EntryThree"], shown_entries
+    assert_whole_year
+
+    #when
+    get journal_path(@journal)
+
+    #then
+    assert_equal ["EntryOne", "EntryTwo", "EntryFour"], shown_entries
+    assert_whole_year
+  end
+
+  test "journal printout and csv without dates should cover the whole year also when a part is remembered" do
+    #given
+    journal_types(:finance).update!(:name => "Książka finansowa")
+    get journal_path(@journal, SECOND_PART)
+
+    #when
+    get journal_path(@journal, :format => :csv)
+
+    #then
+    assert_includes response.headers['Content-Disposition'], "za 2012.csv"
+    assert_equal 3, response.body.split("\n").drop(1).size
+
+    #when
+    get journal_path(@journal, FIRST_PART.merge(:format => :csv))
+
+    #then
+    assert_includes response.headers['Content-Disposition'], "za 2012 od 2012-01-01 do 2012-03-24.csv"
+
+    #when
+    get journal_path(@journal, :format => :pdf)
+
+    #then
+    assert_response :success
+    assert_nil assigns(:period)
+
+    #when
+    get journal_path(@journal)
+
+    #then
+    assert_part_of_year "2012-03-25", "2012-12-31"
+  end
+
+  private
+
+  def shown_entries
+    css_select("table tbody tr td:nth-child(3) span:first-child").map { |name| name.text.strip }
+  end
+
+  def shown_numbers
+    css_select("table tbody tr td:first-child > small > span:first-child").map { |number| number.text.strip }
+  end
+
+  def shown_balances
+    css_select("th#initial-balance").map { |balance| balance.text.strip }.values_at(0, 2)
+  end
+
+  def shown_sums
+    ["income_all", "expense_all"].map { |column| css_select("tfoot td.#{column} > small").first.children.first.text.strip }
+  end
+
+  def amount(value)
+    "#{number_with_precision(value, :precision => 2)} zł"
+  end
 end

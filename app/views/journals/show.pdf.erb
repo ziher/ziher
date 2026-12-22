@@ -52,6 +52,7 @@
           <span class="text-uppercase"><%= @journal.journal_type %> na <%= @journal.year %> rok dla <%= @journal.unit.full_name %>
           </span>
           <br/>
+          <%= period_heading(@period) %>
         </b>
         </td>
       </tr>
@@ -64,7 +65,7 @@
     <tr>
       <th colspan="<%= @categories_income.count + 3 %>" class="balance-label" title="<%=@journal.journal_type.name%> dla <%= @journal.unit.name %>, <%=@journal.year%>">
         <span class="pull-left label label-default" style="font-size: 85%;"><%= @journal.opened_from_info %></span>
-        <span class="pull-right text-muted" style="white-space: nowrap"><small>Saldo początkowe:</small></span>
+        <span class="pull-right text-muted" style="white-space: nowrap"><small>Saldo początkowe<%= " z dnia #{@period.first}" unless @period.nil? %>:</small></span>
       </th>
       <th colspan="<%= @categories_expense.count + 2 %>" class="balance" id="initial-balance">
         <span class="pull-left" style="white-space: nowrap"><small>
@@ -234,7 +235,7 @@
     </tr>
 
     <tr>
-      <th colspan="<%= @categories_income.count + 3 %>" class="balance-label"><span class="pull-right text-muted" style="white-space: nowrap"><small>Saldo końcowe:</small></span></th>
+      <th colspan="<%= @categories_income.count + 3 %>" class="balance-label"><span class="pull-right text-muted" style="white-space: nowrap"><small>Saldo końcowe<%= " na dzień #{@period.last}" unless @period.nil? %>:</small></span></th>
       <th colspan="<%= @categories_expense.count + 2 %>" class="balance" id="initial-balance">
         <span class="pull-left" style="white-space: nowrap"><small>
           <%= number_with_precision(@totals.get_final_balance, :precision => 2) %> zł

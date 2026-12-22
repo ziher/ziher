@@ -2,6 +2,7 @@
 # encoding: utf-8
 class JournalsController < ApplicationController
   load_and_authorize_resource
+  before_action :set_period, :only => :show
 
   include Pagy::Backend
 
@@ -48,6 +49,7 @@ class JournalsController < ApplicationController
     @categories_expense = Category.find_by_year_and_type(@journal.year, true)
     @categories_income = Category.find_by_year_and_type(@journal.year, false)
     all_entries = @journal.entries.includes({ items: [:category, :grants, { item_grants: :grant }] }).order('date', 'id')
+    all_entries = all_entries.where(:date => @period) unless @period.nil?
 
     if params[:items].blank?
       @items = nil
@@ -60,6 +62,8 @@ class JournalsController < ApplicationController
     end
 
     @start_position = @page < 1 ? 0 : (@page - 1) * @items.to_i
+    @start_position += @journal.entries.count { |entry| entry.date < @period.first } unless @period.nil?
+    @entries_outside_period = @period.nil? ? 0 : @journal.entries.count { |entry| !@period.cover?(entry.date) }
     @user_units = Unit.find_by_user(current_user)
     @years = @journal.unit.find_journal_years(@journal.journal_type)
     @grants_by_journal_year = Grant.get_by_year(@journal.year)
@@ -80,8 +84,8 @@ class JournalsController < ApplicationController
 
     respond_to do |format|
       format.html { # show.html.erb
-        @pdf_report_link = journal_path(:format => :pdf)
-        @csv_report_link = journal_path(:format => :csv)
+        @pdf_report_link = journal_path(period_params.merge(:format => :pdf))
+        @csv_report_link = journal_path(period_params.merge(:format => :csv))
       }
       format.json { render json: @journal }
       format.pdf {
@@ -100,7 +104,7 @@ class JournalsController < ApplicationController
       format.csv {
         @entries = all_entries
 
-        filename = "ZiHeR - #{@journal.unit.full_name.gsub('"', '\'')} - #{@journal.journal_type} za #{session[:current_year]}.csv"
+        filename = "ZiHeR - #{@journal.unit.full_name.gsub('"', '\'')} - #{@journal.journal_type} za #{session[:current_year]}#{period_filename_suffix}.csv"
 
         response.headers['Content-Type'] = 'text/csv'
         response.headers['Content-Disposition'] = "attachment; filename=\"#{filename}\""
@@ -225,6 +229,10 @@ class JournalsController < ApplicationController
   end
 
   private
+
+  def set_period
+    @period = selected_period(@journal.year)
+  end
 
   def get_time_postfix
     @generation_time.strftime('%Y%m%d%H%M%S')
