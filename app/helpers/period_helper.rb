@@ -7,6 +7,10 @@ module PeriodHelper
     { :url => journal_path(journal), :year => journal.year, :selection => { :items => items }.compact }
   end
 
+  def inventory_period_filter(unit, year, items = nil)
+    { :url => inventory_entries_path, :year => year, :selection => { :unit_id => unit.id, :year => year, :items => items }.compact }
+  end
+
   def report_period_filter(url, year, unit_id = nil, grant_id = nil)
     { :url => url, :year => year, :selection => { :year => year, :unit_id => unit_id.presence, :grant_id => grant_id.presence }.compact }
   end

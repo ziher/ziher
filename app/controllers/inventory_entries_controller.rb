@@ -23,11 +23,16 @@ class InventoryEntriesController < ApplicationController
       session[:current_unit_id] = @unit.id
     end
 
-    if (! params[:year].blank?)
+    all_years = (! params[:year].blank?) && params[:year].to_i == 0
+    show_all = all_years && !request.format.html?
+
+    if (! params[:year].blank?) && !all_years
       session[:current_year] = params[:year].to_i
     end
 
-    if (session[:current_year])
+    if show_all
+      current_year = Time.now.year
+    elsif session[:current_year].to_i > 0
       current_year = session[:current_year].to_i
     else
       current_year = Time.now.year
@@ -39,15 +44,16 @@ class InventoryEntriesController < ApplicationController
 
     authorize! :view_unit_entries, @unit
 
-    show_all = false
-    if current_year == 0 then
-      show_all = true
-      current_year = Time.now.year
-      session[:current_year] = current_year
-    end
+    @period = selected_period(current_year) unless show_all
+    return if performed?
+
+    @current_year = current_year
 
     @inventory_entries_all = InventoryEntry.where(:unit_id => @unit.id).order('date', 'id')
     @inventory_entries_current_year = InventoryEntry.where(:unit_id => @unit.id).by_year(current_year).order('date', 'id')
+    entries_before_period = @period.nil? ? 0 : @inventory_entries_current_year.where('date < ?', @period.first).count
+    @entries_outside_period = @period.nil? ? 0 : @inventory_entries_current_year.where.not(:date => @period).count
+    @inventory_entries_current_year = @inventory_entries_current_year.where(:date => @period) unless @period.nil?
 
     if params[:items].blank?
       @items = nil
@@ -61,7 +67,7 @@ class InventoryEntriesController < ApplicationController
 
     @sum_total_value = @inventory_entries_current_year.map(&:signed_total_value).sum
 
-    @start_position = @page < 1 ? 0 : (@page - 1) * @items.to_i
+    @start_position = (@page < 1 ? 0 : (@page - 1) * @items.to_i) + entries_before_period
 
     oldest_ziher_year = 2005
 
@@ -74,10 +80,10 @@ class InventoryEntriesController < ApplicationController
 
     respond_to do |format|
       format.html {
-        @pdf_inventory_link = inventory_entries_path(:format => :pdf, :year => current_year)
+        @pdf_inventory_link = inventory_entries_path(period_params.merge(:format => :pdf, :year => current_year))
         @pdf_all_inventory_link = inventory_entries_path(:format => :pdf, :year => "0")
 
-        @csv_inventory_link = inventory_entries_path(:format => :csv, :year => current_year)
+        @csv_inventory_link = inventory_entries_path(period_params.merge(:format => :csv, :year => current_year))
         @csv_all_inventory_link = inventory_entries_path(:format => :csv, :year => "0")
 
         render 'index'
@@ -119,7 +125,7 @@ class InventoryEntriesController < ApplicationController
           @years_label = "#{current_year} rok"
         end
 
-        filename = "ZiHeR - #{@unit.full_name.gsub('"', '\'')} - ksiazka inwentarzowa za #{@years_label}.csv"
+        filename = "ZiHeR - #{@unit.full_name.gsub('"', '\'')} - ksiazka inwentarzowa za #{@years_label}#{period_filename_suffix}.csv"
 
         response.headers['Content-Type'] = 'text/csv'
         response.headers['Content-Disposition'] = "attachment; filename=\"#{filename}\""

@@ -17,7 +17,7 @@
           <span class="caret"></span>
         </button>
         <ul class="dropdown-menu">
-          <li><%= link_to "Drukuj wyświetlony rok #{@current_year}".html_safe, @pdf_inventory_link %></li>
+          <li><%= link_to (@period.nil? ? "Drukuj wyświetlony rok #{@current_year}" : "Drukuj wyświetloną część roku #{@current_year}").html_safe, @pdf_inventory_link %></li>
           <li><%= link_to "Drukuj wszystkie lata".html_safe, @pdf_all_inventory_link %></li>
         </ul>
       </div>
@@ -28,7 +28,7 @@
           <span class="caret"></span>
         </button>
         <ul class="dropdown-menu">
-          <li><%= link_to "CSV wyświetlony rok".html_safe, @csv_inventory_link %></li>
+          <li><%= link_to (@period.nil? ? "CSV wyświetlony rok" : "CSV wyświetlona część roku").html_safe, @csv_inventory_link %></li>
           <li><%= link_to "CSV wszystkie lata".html_safe, @csv_all_inventory_link %></li>
         </ul>
       </div>
@@ -38,6 +38,9 @@
     <%= render "shared/inventory_entries_select" %>
   </div>
 </div>
+
+<% period_filter = inventory_period_filter(@unit, @current_year, @items) %>
+<%= render 'shared/period_select', period_filter.merge(:period => @period) %>
 
 <div class="row top-buffer-40">
   <div class="col-md-8">
@@ -94,4 +97,5 @@
     <td colspan="3"></td>
   </tr>
 
+  <%= render 'shared/period_hidden_entries', period_filter.merge(:hidden => @entries_outside_period, :colspan => 13) %>
 </table>
