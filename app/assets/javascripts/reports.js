@@ -2,6 +2,10 @@
 // of the selected year. The report is loaded again as soon as a day is picked, like after choosing
 // the unit or the year.
 $(function () {
+    $(".report-period-toggle").on("click", function () {
+        $(this).attr("aria-expanded", "true").addClass("hidden").next().removeClass("hidden").find("button").first().trigger("focus");
+    });
+
     $(".report-period-date").each(function () {
         var field = $(this).find("input");   // holds the date; the calendar belongs to it
         var button = $(this).find("button");

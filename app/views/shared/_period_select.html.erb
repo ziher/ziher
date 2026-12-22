@@ -1,31 +1,36 @@
-<%# Wybór okresu sprawozdania - od dnia do dnia (włącznie) w wybranym roku; od 1 stycznia do 31 grudnia to cały rok %>
 <% unless year.nil? %>
   <%
     whole_year = YearPeriod.to_params(YearPeriod.whole_year(year))
     shown = period || YearPeriod.whole_year(year)
-
-    # the two dates of the period, with their labels
-    dates = { :from => ['Okres od', shown.first], :to => ['do', shown.last] }
+    dates = { :from => [period.nil? ? 'Okres od' : 'Część roku: od', shown.first], :to => ['do', shown.last] }
   %>
-  <%= form_tag url, :method => :get, :class => 'report-period' do %>
-    <% selection.each do |name, value| %>
-      <%= hidden_field_tag name, value, :id => nil %>
-    <% end %>
-    <% dates.each do |edge, (label, date)| %>
-      <%= label_tag "report_period_#{edge}", label %>
-      <%# A date is a button showing its day and month, which opens a calendar of the selected year.
-          The report is loaded again as soon as a day is picked, like after choosing the unit or the
-          year - see reports.js. The date is sent in the field, which the calendar belongs to; the
-          field is not seen and lies over the button, so the calendar opens right under the button. %>
-      <span class="report-period-date">
-        <%= text_field_tag edge, date.strftime(YearPeriod::DATE_FORMAT), :id => nil, :readonly => true, :tabindex => -1, :autocomplete => 'off',
-                           'aria-label' => "#{label}, data", :data => { :min => whole_year[:from], :max => whole_year[:to] } %>
-        <button type="button" id="report_period_<%= edge %>" class="form-control input-sm ui-datepicker-trigger"
-                aria-haspopup="true" aria-label="<%= label %>: <%= period_date_text(date) %>, zmień">
-          <span><%= period_date_text(date) %></span>
-          <span class="glyphicon glyphicon-calendar" aria-hidden="true"></span>
-        </button>
-      </span>
-    <% end %>
-  <% end %>
+  <div class="row top-buffer-20">
+    <div class="col-md-12">
+      <%= form_tag url, :method => :get, :class => ['report-period', ('alert alert-warning' unless period.nil?)] do %>
+        <% selection.each do |name, value| %>
+          <%= hidden_field_tag name, value, :id => nil %>
+        <% end %>
+        <% if period.nil? %>
+          <button type="button" class="report-period-toggle" aria-expanded="false" title="Wybierz część roku">cały rok <span class="caret"></span></button>
+        <% end %>
+        <div class="report-period-dates<%= ' hidden' if period.nil? %>">
+          <% dates.each do |edge, (label, date)| %>
+            <%= label_tag "report_period_#{edge}", label %>
+            <span class="report-period-date">
+              <%= text_field_tag edge, date.strftime(YearPeriod::DATE_FORMAT), :id => nil, :readonly => true, :tabindex => -1, :autocomplete => 'off',
+                                 'aria-label' => "#{label}, data", :data => { :min => whole_year[:from], :max => whole_year[:to] } %>
+              <button type="button" id="report_period_<%= edge %>" class="form-control input-sm ui-datepicker-trigger"
+                      aria-haspopup="true" aria-label="<%= label %>: <%= period_date_text(date) %>, zmień">
+                <span><%= period_date_text(date) %></span>
+                <span class="glyphicon glyphicon-calendar" aria-hidden="true"></span>
+              </button>
+            </span>
+          <% end %>
+        </div>
+        <% unless period.nil? %>
+          <%= link_to 'Pokaż cały rok', whole_year_path(url, year, selection), :class => 'report-period-whole-year' %>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
 <% end %>

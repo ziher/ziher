@@ -41,12 +41,7 @@
   </div>
 </div>
 
-<div class="row top-buffer-20">
-  <div class="col-md-6 report-period-label-line"><%= period_label %></div>
-  <div class="col-md-6">
-    <%= render 'shared/period_select', report_period_filter(@report_link, @period_year, @selected_unit_id, @selected_grant_id).merge(:period => @period) %>
-  </div>
-</div>
+<%= render 'shared/period_select', report_period_filter(@report_link, @period_year, @selected_unit_id, @selected_grant_id).merge(:period => @period) %>
 
 <%= render 'finance_template' %>
 

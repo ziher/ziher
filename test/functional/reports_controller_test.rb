@@ -278,30 +278,31 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_period_date :to, "2012-03-24", "24 marca"
   end
 
-  test "report for a part of the year should say so in the line of its period" do
+  test "report for a part of the year should say so in a strip with its dates" do
     #when
     get finance_report_path(report_params)
 
     #then
-    assert_response :success
-    assert_select ".report-period-label", 0
+    assert_whole_year
 
     #when
     get finance_report_path(report_params(SECOND_PERIOD))
 
     #then
-    assert_select ".report-period-label", :text => "część roku: od 2012-03-25 do 2012-12-31"
+    assert_part_of_year "2012-03-25", "2012-12-31"
+    assert_select "form.report-period a.report-period-whole-year[href=?]", finance_report_path(report_params(:from => "2012-01-01", :to => "2012-12-31"))
 
-    # also on a report opened without a period, which shows the remembered one
     get finance_one_percent_report_path
-    assert_select ".report-period-label", :text => "część roku: od 2012-03-25 do 2012-12-31"
+    assert_part_of_year "2012-03-25", "2012-12-31"
 
     get all_finance_report_path
-    assert_select ".report-period-label", :text => "część roku: od 2012-03-25 do 2012-12-31"
+    assert_part_of_year "2012-03-25", "2012-12-31"
 
-    # the whole year chosen in the lists
     get all_finance_report_path(:year => 2012, :from => "2012-01-01", :to => "2012-12-31")
-    assert_select ".report-period-label", 0
+    assert_whole_year
+
+    get finance_report_path
+    assert_whole_year
   end
 
   REPORT_LIST_FUNCTIONS = { "Dotacja" => "reloadForGrant", "Jednostka" => "reloadForUnit", "Rok" => "reloadForYear" }
@@ -321,9 +322,6 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     get finance_grants_report_path(report_params(:grant_id => grant.id))
     assert_report_top ["finance_grants_report.pdf"], "Dotacja" => "col-md-3", "Jednostka" => "col-md-7", "Rok" => "col-md-2"
     assert_select "select[aria-label='Dotacja'] > option[selected][value='#{grant.id}']", :text => grant.name
-
-    get finance_report_path(report_params(SECOND_PERIOD))
-    assert_period_label_in_period_line
   end
 
   test "all units reports should have the buttons and the year in one line, like a journal" do
@@ -344,9 +342,6 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     get all_finance_grants_report_path(:year => 2012, :grant_id => grant.id)
     assert_report_top ["all_finance_grants_report.pdf", "all_finance_grants_report.csv", detailed_csv], "Dotacja" => "col-md-3 col-md-offset-7", "Rok" => "col-md-2"
     assert_select "select[aria-label='Dotacja'] > option[selected][value='#{grant.id}']", :text => grant.name
-
-    get all_finance_report_path({ :year => 2012 }.merge(SECOND_PERIOD))
-    assert_period_label_in_period_line
   end
 
   test "period should stay when another report is opened" do
@@ -747,12 +742,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_no_match(/Rok:|Dotacja:/, response.body)
 
-    assert_select "div.row > div.col-md-6:first-child + div.col-md-6 > form.report-period", 1
-  end
-
-  def assert_period_label_in_period_line
-    assert_response :success
-    assert_select "div.row > div.col-md-6:first-child:has(> .report-period-label) + div.col-md-6 > form.report-period", 1
+    assert_select "div.row > div.col-md-12:only-child > form.report-period", 1
   end
 
   # Initial and final balance of the finance journal, as the report shows them

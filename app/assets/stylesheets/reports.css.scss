@@ -15,8 +15,38 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  min-height: 30px;
   font-size: 12px;
+
+  &.alert {
+    justify-content: space-between;
+    margin-bottom: 0;
+    padding: 5px 10px;
+    border-left: 4px solid #f0ad4e;
+
+    label {
+      font-weight: bold;
+      font-size: 13px;
+    }
+  }
+
+  .report-period-toggle {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #777;
+
+    &:hover {
+      color: #5e5e5e;
+      text-decoration: underline;
+    }
+  }
+
+  .report-period-dates {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
 
   label {
     font-weight: normal;
@@ -66,18 +96,17 @@
   }
 }
 
+a.report-period-whole-year {
+  font-weight: bold;
+
+  &, &:hover, &:focus {
+    color: #66512c;
+  }
+}
+
 // The list of months in the calendar: wide enough for the full names. The datepicker's own rule
 // makes it 45% wide and comes later in the stylesheet (see application.css.scss), so this one has
 // to be more specific to win.
 .ui-datepicker .ui-datepicker-title select.ui-datepicker-month {
   width: auto;
-}
-
-// Mark of a report for a part of the year (ReportsHelper#period_label)
-.report-period-label {
-  font-size: 12px;
-}
-
-.report-period-label-line {
-  line-height: 30px;
 }
