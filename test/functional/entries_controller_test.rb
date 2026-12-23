@@ -173,6 +173,103 @@ class EntriesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  PERIOD_WITH_ENTRY = { :from => "2012-01-01", :to => "2012-03-24" }
+  PERIOD_WITHOUT_ENTRY = { :from => "2012-03-25", :to => "2012-12-31" }
+
+  test "should warn about a created entry from outside of the remembered part of the year" do
+    #given
+    get journal_path(@entry.journal, PERIOD_WITHOUT_ENTRY)
+
+    #when
+    assert_difference('Entry.count') do
+      post entries_url, params: { entry: copy_to_new_hash(@entry) }
+    end
+
+    #then
+    assert_redirected_to entry_path(Entry.last)
+    assert_equal 'Wpis dodany', flash[:notice]
+    assert_match "Wpis ma datę 2012-03-24, a książka pokazuje część roku od 25 marca do 31 grudnia", flash[:warning]
+
+    follow_redirect!
+    assert_response :success
+    assert_equal ["flash_notice", "flash_warning"], css_select(".alert > div").map { |message| message["id"] }
+    assert_select ".alert-warning", /po powrocie do książki nie będzie go widać/
+    assert_select ".alert-warning a.report-period-whole-year[href=?]", journal_path(@entry.journal, :from => "2012-01-01", :to => "2012-12-31"), text: "Pokaż książkę za cały rok"
+    assert_select "a[href=?]", journal_path(@entry.journal), text: /Wyświetl książkę/
+
+    get journal_path(@entry.journal)
+    assert_select "form.report-period > a.report-period-whole-year[href=?]", journal_path(@entry.journal, :from => "2012-01-01", :to => "2012-12-31")
+  end
+
+  test "should not warn about a created entry from the remembered part of the year" do
+    get journal_path(@entry.journal, PERIOD_WITH_ENTRY)
+
+    post entries_url, params: { entry: copy_to_new_hash(@entry) }
+
+    assert_redirected_to entry_path(Entry.last)
+    assert_equal 'Wpis dodany', flash[:notice]
+    assert_nil flash[:warning]
+  end
+
+  test "should not warn about a created entry when the whole year is shown" do
+    get journal_path(@entry.journal)
+
+    post entries_url, params: { entry: copy_to_new_hash(@entry) }
+
+    assert_redirected_to entry_path(Entry.last)
+    assert_nil flash[:warning]
+  end
+
+  test "should warn about an updated entry from outside of the remembered part of the year" do
+    #given
+    get journal_path(@entry.journal, PERIOD_WITH_ENTRY)
+
+    #when
+    put entry_url(@entry), params: { entry: { date: "2012-06-01" } }
+
+    #then
+    assert_redirected_to entry_path(@entry)
+    assert_equal 'Zmiany zapisane', flash[:notice]
+    assert_match "Wpis ma datę 2012-06-01, a książka pokazuje część roku od 1 stycznia do 24 marca", flash[:warning]
+
+    follow_redirect!
+    assert_equal ["flash_notice", "flash_warning"], css_select(".alert > div").map { |message| message["id"] }
+    assert_select ".alert-warning a.report-period-whole-year[href=?]", journal_path(@entry.journal, :from => "2012-01-01", :to => "2012-12-31"), text: "Pokaż książkę za cały rok"
+  end
+
+  test "should not warn about an updated entry from the remembered part of the year" do
+    get journal_path(@entry.journal, PERIOD_WITH_ENTRY)
+
+    put entry_url(@entry), params: { entry: { date: "2012-02-01" } }
+
+    assert_redirected_to entry_path(@entry)
+    assert_nil flash[:warning]
+  end
+
+  test "should not warn about an entry saved outside of the remembered part of the year as json" do
+    get journal_path(@entry.journal, PERIOD_WITHOUT_ENTRY)
+
+    post entries_url(:format => :json), params: { entry: copy_to_new_hash(@entry) }
+    assert_response :created
+    assert_nil flash[:warning]
+
+    put entry_url(@entry, :format => :json), params: { entry: { date: "2012-03-23" } }
+    assert_response :success
+    assert_nil flash[:warning]
+
+    get journal_path(@entry.journal)
+    assert_select ".alert-warning:not(form)", 0
+  end
+
+  test "should not warn about an entry of a journal of another year than the remembered part" do
+    get journal_path(@entry.journal, PERIOD_WITH_ENTRY)
+
+    put entry_url(entries(:expense_three)), params: { entry: { date: "2011-06-01" } }
+
+    assert_redirected_to entry_path(entries(:expense_three))
+    assert_nil flash[:warning]
+  end
+
   def copy_to_new_hash(entry)
     new_hash = entry.attributes
     items_hash = Hash.new

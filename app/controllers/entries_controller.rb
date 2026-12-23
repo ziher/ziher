@@ -49,7 +49,10 @@ class EntriesController < ApplicationController
       if @entry.save
         # Celowo nie wracamy do książki (jej ładowanie jest wolne) - pokazujemy
         # stronę potwierdzenia z opcjami dodania kolejnego wpisu lub wyświetlenia książki.
-        format.html { redirect_to @entry, notice: 'Wpis dodany' }
+        format.html do
+          redirect_to @entry, notice: 'Wpis dodany'
+          warn_about_entry_outside_period(@entry.date, helpers.journal_period_filter(@entry.journal))
+        end
         format.json { render json: @entry, status: :created, location: @entry }
       else
         @journal = @entry.journal
@@ -96,7 +99,10 @@ class EntriesController < ApplicationController
     respond_to do |format|
       if @entry.update(entry_params)
         # Tak jak przy tworzeniu - nie wracamy do książki, tylko na stronę wpisu.
-        format.html { redirect_to @entry, notice: 'Zmiany zapisane' }
+        format.html do
+          redirect_to @entry, notice: 'Zmiany zapisane'
+          warn_about_entry_outside_period(@entry.date, helpers.journal_period_filter(@entry.journal))
+        end
         format.json { head :ok }
       else
         create_empty_items(@entry, @journal.year)

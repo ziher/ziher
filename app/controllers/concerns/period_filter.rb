@@ -60,4 +60,13 @@ module PeriodFilter
   def forget_period_of_another_year
     session.delete(:period) if session[:period] && session[:period]["year"] != session[:current_year].to_i
   end
+
+  def warn_about_entry_outside_period(date, period_filter)
+    period = remembered_period(period_filter[:year])
+    return if period.nil? || period.cover?(date)
+
+    whole_year_path = helpers.whole_year_path(*period_filter.values_at(:url, :year, :selection))
+    flash[:warning] = "Wpis ma datę #{date}, a książka pokazuje część roku od #{helpers.period_date_text(period.first)} do #{helpers.period_date_text(period.last)} - po powrocie do książki nie będzie go widać. " +
+                      helpers.link_to('Pokaż książkę za cały rok', whole_year_path, :class => 'report-period-whole-year')
+  end
 end

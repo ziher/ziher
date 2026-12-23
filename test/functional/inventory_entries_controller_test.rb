@@ -421,6 +421,67 @@ class InventoryEntriesControllerTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 
+  test "should warn about a created inventory_entry from outside of the remembered part of the year" do
+    #given
+    get inventory_entries_path(PART_OF_YEAR.merge(:year => 2012))
+
+    #when
+    post inventory_entries_url, params: { inventory_entry: @inventory_entry.attributes }
+
+    #then
+    assert_redirected_to inventory_entry_path(assigns(:inventory_entry))
+    assert_equal 'Wpis utworzony.', flash[:notice]
+    assert_match "Wpis ma datę 2012-02-09, a książka pokazuje część roku od 1 marca do 31 października", flash[:warning]
+
+    follow_redirect!
+    assert_equal ["flash_notice", "flash_warning"], css_select(".alert > div").map { |message| message["id"] }
+    whole_year = inventory_entries_path(:unit_id => @inventory_entry.unit_id, :year => 2012, :from => "2012-01-01", :to => "2012-12-31")
+    assert_select ".alert-warning a.report-period-whole-year[href=?]", whole_year, text: "Pokaż książkę za cały rok"
+
+    get inventory_entries_path
+    assert_select "form.report-period > a.report-period-whole-year[href=?]", whole_year
+  end
+
+  test "should warn about an updated inventory_entry from outside of the remembered part of the year" do
+    #given
+    get inventory_entries_path(:year => 2012, :from => "2012-01-01", :to => "2012-02-09")
+
+    #when
+    put inventory_entry_url(@inventory_entry), params: { inventory_entry: { date: "2012-02-10" } }
+
+    #then
+    assert_redirected_to inventory_entry_path(@inventory_entry)
+    assert_equal 'Zmiany zapisane.', flash[:notice]
+    assert_match "Wpis ma datę 2012-02-10, a książka pokazuje część roku od 1 stycznia do 9 lutego", flash[:warning]
+
+    follow_redirect!
+    assert_equal ["flash_notice", "flash_warning"], css_select(".alert > div").map { |message| message["id"] }
+    assert_select ".alert-warning a.report-period-whole-year[href=?]",
+                  inventory_entries_path(:unit_id => @inventory_entry.unit_id, :year => 2012, :from => "2012-01-01", :to => "2012-12-31"), text: "Pokaż książkę za cały rok"
+  end
+
+  test "should not warn about an inventory_entry from the remembered part of the year, from another year or without a part remembered" do
+    post inventory_entries_url, params: { inventory_entry: @inventory_entry.attributes }
+    assert_nil flash[:warning]
+
+    get inventory_entries_path(PART_OF_YEAR.merge(:year => 2012))
+
+    post inventory_entries_url, params: { inventory_entry: @inventory_entry.attributes.merge("date" => "2012-03-01") }
+    assert_nil flash[:warning]
+
+    put inventory_entry_url(@inventory_entry), params: { inventory_entry: { date: "2011-02-09" } }
+    assert_redirected_to inventory_entry_path(@inventory_entry)
+    assert_nil flash[:warning]
+
+    post inventory_entries_url(:format => :json), params: { inventory_entry: @inventory_entry.attributes }
+    assert_response :created
+    assert_nil flash[:warning]
+
+    put inventory_entry_url(inventory_entries(:two), :format => :json), params: { inventory_entry: { date: "2012-02-10" } }
+    assert_response :success
+    assert_nil flash[:warning]
+  end
+
   private
 
   def create_entries_of_2012

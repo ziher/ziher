@@ -189,7 +189,10 @@ class InventoryEntriesController < ApplicationController
 
     respond_to do |format|
       if @inventory_entry.save
-        format.html { redirect_to @inventory_entry, notice: 'Wpis utworzony.' }
+        format.html do
+          redirect_to @inventory_entry, notice: 'Wpis utworzony.'
+          warn_about_entry_outside_period(@inventory_entry.date, helpers.inventory_period_filter(@inventory_entry.unit, @inventory_entry.date.year))
+        end
         format.json { render json: @inventory_entry, status: :created, location: @inventory_entry }
       else
         format.html { render action: "new" }
@@ -208,7 +211,10 @@ class InventoryEntriesController < ApplicationController
 
     respond_to do |format|
       if @inventory_entry.update(inventory_entries_params)
-        format.html { redirect_to @inventory_entry, notice: 'Zmiany zapisane.' }
+        format.html do
+          redirect_to @inventory_entry, notice: 'Zmiany zapisane.'
+          warn_about_entry_outside_period(@inventory_entry.date, helpers.inventory_period_filter(@inventory_entry.unit, @inventory_entry.date.year))
+        end
         format.json { head :ok }
       else
         format.html { render action: "edit" }
