@@ -47,6 +47,12 @@ class ActionDispatch::IntegrationTest
     end
   end
 
+  def assert_export_menu(label, items)
+    menu = css_select(".btn-group").find { |group| group.at_css("button.dropdown-toggle")&.text&.gsub(/[[:space:]]/, "") == label }
+    assert_not_nil menu, "there should be a menu #{label}"
+    assert_equal items, menu.css("ul.dropdown-menu > li > a").map { |link| [link.text, link["href"]] }
+  end
+
   def with_printouts_as_html
     pdf_from_string = WickedPdf.instance_method(:pdf_from_string)
     WickedPdf.send(:define_method, :pdf_from_string) { |html, *| html }

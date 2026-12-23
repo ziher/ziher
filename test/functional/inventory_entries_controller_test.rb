@@ -108,9 +108,10 @@ class InventoryEntriesControllerTest < ActionDispatch::IntegrationTest
     assert_select "form.report-period[action=?]", inventory_entries_path
     assert_select "form.report-period input[type=hidden][name=year][value='2012']"
     assert_select "form.report-period input[type=hidden][name=unit_id][value=?]", @inventory_entry.unit_id.to_s
-    assert_select "a[href=?]", inventory_entries_path(:format => :pdf, :year => 2012), :text => "Drukuj wyświetlony rok 2012"
-    assert_select "a[href=?]", inventory_entries_path(:format => :csv, :year => 2012), :text => "CSV wyświetlony rok"
-    assert_all_years_links
+    assert_export_menu "Drukuj", [["Drukuj rok 2012", inventory_entries_path(:format => :pdf, :year => 2012)],
+                                  ["Drukuj wszystkie lata", inventory_entries_path(:format => :pdf, :year => "0")]]
+    assert_export_menu "CSV", [["CSV rok 2012", inventory_entries_path(:format => :csv, :year => 2012)],
+                               ["CSV wszystkie lata", inventory_entries_path(:format => :csv, :year => "0")]]
     assert_entries_outside_period nil
   end
 
@@ -126,9 +127,12 @@ class InventoryEntriesControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["March"], shown_names
     assert_equal ["3."], shown_numbers
     assert_equal "20,00", shown_total
-    assert_select "a[href=?]", inventory_entries_path(PART_OF_YEAR.merge(:format => :pdf, :year => 2012)), :text => "Drukuj wyświetloną część roku 2012"
-    assert_select "a[href=?]", inventory_entries_path(PART_OF_YEAR.merge(:format => :csv, :year => 2012)), :text => "CSV wyświetlona część roku"
-    assert_all_years_links
+    assert_export_menu "Drukuj", [["Drukuj część roku: 1 marca – 31 października 2012", inventory_entries_path(PART_OF_YEAR.merge(:format => :pdf, :year => 2012))],
+                                  ["Drukuj cały rok 2012", inventory_entries_path(:format => :pdf, :year => 2012)],
+                                  ["Drukuj wszystkie lata", inventory_entries_path(:format => :pdf, :year => "0")]]
+    assert_export_menu "CSV", [["CSV część roku: 1 marca – 31 października 2012", inventory_entries_path(PART_OF_YEAR.merge(:format => :csv, :year => 2012))],
+                               ["CSV cały rok 2012", inventory_entries_path(:format => :csv, :year => 2012)],
+                               ["CSV wszystkie lata", inventory_entries_path(:format => :csv, :year => "0")]]
     assert_entries_outside_period "Nie pokazano 3 wpisów spoza tej części roku."
 
     #when
@@ -387,7 +391,7 @@ class InventoryEntriesControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["March"], shown_names
     assert_select "select option[selected][value='2012']"
     assert_select "form.report-period input[type=hidden][name=year][value='2012']"
-    assert_select "a[href=?]", inventory_entries_path(PART_OF_YEAR.merge(:format => :pdf, :year => 2012)), :text => "Drukuj wyświetloną część roku 2012"
+    assert_select "a[href=?]", inventory_entries_path(PART_OF_YEAR.merge(:format => :pdf, :year => 2012)), :text => "Drukuj część roku: 1 marca – 31 października 2012"
 
     #given
     get inventory_entries_path(:year => 2012, :from => "2012-01-01", :to => "2012-12-31")
@@ -399,7 +403,7 @@ class InventoryEntriesControllerTest < ActionDispatch::IntegrationTest
     assert_equal 2012, session[:current_year]
     assert_whole_year
     assert_equal 4, shown_names.size
-    assert_select "a[href=?]", inventory_entries_path(:format => :pdf, :year => 2012), :text => "Drukuj wyświetlony rok 2012"
+    assert_select "a[href=?]", inventory_entries_path(:format => :pdf, :year => 2012), :text => "Drukuj rok 2012"
   end
 
   test "should not show index for a wrong period" do
@@ -506,10 +510,5 @@ class InventoryEntriesControllerTest < ActionDispatch::IntegrationTest
   def csv_names
     rows = response.body.split("\n").map { |line| line.split("\t") }
     rows.drop(1).map { |row| row[rows.first.index("Nazwa")] }
-  end
-
-  def assert_all_years_links
-    assert_select "a[href=?]", inventory_entries_path(:format => :pdf, :year => "0"), :text => "Drukuj wszystkie lata"
-    assert_select "a[href=?]", inventory_entries_path(:format => :csv, :year => "0"), :text => "CSV wszystkie lata"
   end
 end

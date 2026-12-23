@@ -81,9 +81,11 @@ class InventoryEntriesController < ApplicationController
     respond_to do |format|
       format.html {
         @pdf_inventory_link = inventory_entries_path(period_params.merge(:format => :pdf, :year => current_year))
+        @pdf_year_inventory_link = inventory_entries_path(:format => :pdf, :year => current_year)
         @pdf_all_inventory_link = inventory_entries_path(:format => :pdf, :year => "0")
 
         @csv_inventory_link = inventory_entries_path(period_params.merge(:format => :csv, :year => current_year))
+        @csv_year_inventory_link = inventory_entries_path(:format => :csv, :year => current_year)
         @csv_all_inventory_link = inventory_entries_path(:format => :csv, :year => "0")
 
         render 'index'

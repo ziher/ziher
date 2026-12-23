@@ -203,6 +203,16 @@ class JournalsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", edit_entry_path(entries(:income_one))
   end
 
+  test "journal for a part of the year should have plain print and csv buttons for that part" do
+    [@journal, journals(:bank_2012)].each do |journal|
+      get journal_path(journal, SECOND_PART)
+
+      assert_select ".btn-group", 0
+      assert_select "a.btn.btn-sm.btn-primary[href=?]", journal_path(journal, SECOND_PART.merge(:format => :pdf)), :text => /Drukuj\z/
+      assert_select "a.btn.btn-sm.btn-primary[href=?]", journal_path(journal, SECOND_PART.merge(:format => :csv)), :text => /CSV\z/
+    end
+  end
+
   test "journal for a part of the year should say how many entries it does not show" do
     #when
     get journal_path(@journal, SECOND_PART)
