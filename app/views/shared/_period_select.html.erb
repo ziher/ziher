@@ -2,7 +2,7 @@
   <%
     whole_year = YearPeriod.to_params(YearPeriod.whole_year(year))
     shown = period || YearPeriod.whole_year(year)
-    dates = { :from => [period.nil? ? 'Okres od' : 'Część roku: od', shown.first], :to => ['do', shown.last] }
+    dates = { :from => ['od', shown.first], :to => ['do', shown.last] }
   %>
   <div class="row top-buffer-20">
     <div class="col-md-12">
@@ -12,24 +12,24 @@
         <% end %>
         <% if period.nil? %>
           <button type="button" class="report-period-toggle" aria-expanded="false" title="Wybierz część roku">cały rok <span class="caret"></span></button>
+        <% else %>
+          <strong>Pokazano tylko część roku.</strong>
+          <%= link_to 'Pokaż cały rok', whole_year_path(url, year, selection), :class => 'report-period-whole-year' %>
         <% end %>
         <div class="report-period-dates<%= ' hidden' if period.nil? %>">
-          <% dates.each do |edge, (label, date)| %>
-            <%= label_tag "report_period_#{edge}", label %>
+          <% dates.each do |edge, (word, date)| %>
+            <%= label_tag "report_period_#{edge}", (period.nil? && edge == :from ? "Okres #{word}" : word) %>
             <span class="report-period-date">
               <%= text_field_tag edge, date.strftime(YearPeriod::DATE_FORMAT), :id => nil, :readonly => true, :tabindex => -1, :autocomplete => 'off',
-                                 'aria-label' => "#{label}, data", :data => { :min => whole_year[:from], :max => whole_year[:to] } %>
+                                 'aria-label' => "Okres #{word}, data", :data => { :min => whole_year[:from], :max => whole_year[:to] } %>
               <button type="button" id="report_period_<%= edge %>" class="form-control input-sm ui-datepicker-trigger"
-                      aria-haspopup="true" aria-label="<%= label %>: <%= period_date_text(date) %>, zmień">
+                      aria-haspopup="true" aria-label="Okres <%= word %>: <%= period_date_text(date) %>, zmień">
                 <span><%= period_date_text(date) %></span>
                 <span class="glyphicon glyphicon-calendar" aria-hidden="true"></span>
               </button>
             </span>
           <% end %>
         </div>
-        <% unless period.nil? %>
-          <%= link_to 'Pokaż cały rok', whole_year_path(url, year, selection), :class => 'report-period-whole-year' %>
-        <% end %>
       <% end %>
     </div>
   </div>

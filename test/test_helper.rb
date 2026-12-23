@@ -26,13 +26,20 @@ class ActionDispatch::IntegrationTest
     assert_select "form.report-period.alert", 0
     assert_select "form.report-period > button.report-period-toggle[type=button][aria-expanded=false]", :text => "cały rok"
     assert_select "form.report-period > .report-period-dates.hidden label[for=report_period_from]", :text => "Okres od"
+    assert_select "form.report-period > .report-period-dates.hidden label[for=report_period_to]", :text => "do"
+    assert_select "form.report-period strong, form.report-period a.report-period-whole-year", 0
+    assert_select "button#report_period_from[aria-label^='Okres od:'], button#report_period_to[aria-label^='Okres do:']", 2
   end
 
   def assert_part_of_year(from, to)
     assert_response :success
     assert_select "form.report-period.alert.alert-warning", 1
     assert_select "form.report-period .report-period-toggle, form.report-period .hidden", 0
-    assert_select "form.report-period label[for=report_period_from]", :text => "Część roku: od"
+    assert_select "form.report-period > strong + a.report-period-whole-year + .report-period-dates", 1
+    assert_select "form.report-period > strong", :text => "Pokazano tylko część roku."
+    assert_select "form.report-period > .report-period-dates label[for=report_period_from]", :text => "od"
+    assert_select "form.report-period > .report-period-dates label[for=report_period_to]", :text => "do"
+    assert_select "button#report_period_from[aria-label^='Okres od:'], button#report_period_to[aria-label^='Okres do:']", 2
     assert_select "form.report-period input[name=from][value=?]", from
     assert_select "form.report-period input[name=to][value=?]", to
     assert_select "form.report-period > a.report-period-whole-year[href*='from=#{from[0, 4]}-01-01'][href*='to=#{from[0, 4]}-12-31']", :text => "Pokaż cały rok"

@@ -19,14 +19,18 @@
   font-size: 12px;
 
   &.alert {
-    justify-content: space-between;
+    justify-content: flex-start;
+    gap: 10px;
     margin-bottom: 0;
     padding: 5px 10px;
     border-left: 4px solid #f0ad4e;
 
-    label {
-      font-weight: bold;
+    strong {
       font-size: 13px;
+    }
+
+    .report-period-dates {
+      margin-left: auto;
     }
   }
 
