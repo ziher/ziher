@@ -1,0 +1,183 @@
+/*
+ * ZiHeR Static Seasonal Micro-Accents Theme
+ * Zero animation:
+ * - Replaces navbar home icon with an SVG Christmas tree
+ * - Adds a subtle winter scene (trees, snowman, fox & reindeer) in the navbar gap
+ * - Subtle snowy border wave on #navbar and footer .well + holly sprig
+ * Toggleable via body.christmas-theme (persisted in localStorage)
+ */
+
+.christmas-navbar-scene,
+.christmas-footer-sleigh {
+  display: none;
+}
+
+body.christmas-theme {
+  // Subtle snowy wave along the top border of #navbar
+  #navbar.navbar-default {
+    position: relative;
+    border-top-color: #d7e4ee;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: -2px;
+      left: 4px;
+      right: 4px;
+      height: 10px;
+      pointer-events: none;
+      z-index: 5;
+      background-repeat: repeat-x;
+      background-position: top left;
+      background-size: 240px 10px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 10' preserveAspectRatio='none'%3E%3Cpath d='M0,0 L240,0 L240,3 C222,3 214,8 196,8 C178,8 170,3 150,3 C132,3 122,7 104,7 C86,7 76,2 56,2 C38,2 28,8 12,8 C5,8 2,5 0,4 Z' fill='%23ffffff'/%3E%3Cpath d='M0,4 C2,5 5,8 12,8 C28,8 38,2 56,2 C76,2 86,7 104,7 C122,7 132,3 150,3 C170,3 178,8 196,8 C214,8 222,3 240,3' fill='none' stroke='%23d4e2ed' stroke-width='1'/%3E%3C/svg%3E");
+    }
+
+    // Replace the navbar home glyphicon with a crisp SVG Christmas tree
+    .navbar-brand .glyphicon-home {
+      position: relative;
+      display: inline-block;
+      width: 17px;
+      height: 19px;
+      top: 0;
+      vertical-align: -3px;
+      margin-right: 2px;
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: contain;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 22'%3E%3Cpolygon points='10,1 11.1,3.3 13.6,3.6 11.8,5.3 12.2,7.8 10,6.6 7.8,7.8 8.2,5.3 6.4,3.6 8.9,3.3' fill='%23e5b324'/%3E%3Cpolygon points='10,5.2 14.8,11 5.2,11' fill='%231e7240'/%3E%3Cpolygon points='10,8.6 16.4,15 3.6,15' fill='%23165c32'/%3E%3Cpolygon points='10,12.2 18,18.8 2,18.8' fill='%230f4725'/%3E%3Crect x='8.4' y='18.8' width='3.2' height='2.8' rx='0.6' fill='%23795548'/%3E%3Ccircle cx='8.4' cy='10.2' r='0.95' fill='%23d32f2f'/%3E%3Ccircle cx='12.2' cy='13.6' r='0.95' fill='%23f4c542'/%3E%3Ccircle cx='7.5' cy='16.8' r='0.95' fill='%23d32f2f'/%3E%3Ccircle cx='13.1' cy='17.2' r='0.9' fill='%23ffffff'/%3E%3C/svg%3E");
+
+      &::before {
+        content: "";
+      }
+    }
+
+    // Miniature winter scene (trees, snowman, fox & reindeer) between menu and login dropdown
+    .christmas-navbar-scene {
+      display: block;
+      float: right;
+      width: 240px;
+      height: 48px;
+      margin-right: 18px;
+      pointer-events: none;
+      background-repeat: no-repeat;
+      background-position: center bottom;
+      background-size: 240px 46px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 46'%3E%3Ccircle cx='24' cy='12' r='1.1' fill='%23c4d9e8'/%3E%3Ccircle cx='66' cy='8' r='1.3' fill='%23c4d9e8'/%3E%3Ccircle cx='112' cy='11' r='1' fill='%23c4d9e8'/%3E%3Ccircle cx='158' cy='9' r='1.2' fill='%23c4d9e8'/%3E%3Ccircle cx='206' cy='10' r='1.1' fill='%23c4d9e8'/%3E%3Cpath d='M4,46 C38,38 78,41 120,40 C162,39 202,37 236,46 Z' fill='%23ffffff' stroke='%23d5e3ee' stroke-width='1'/%3E%3Cg transform='translate(12, 15)'%3E%3Cpolygon points='8,0 15,10 1,10' fill='%232e7047'/%3E%3Cpolygon points='8,6 16,17 0,17' fill='%231f5b37'/%3E%3Cpolygon points='8,12 17,24 -1,24' fill='%2316482a'/%3E%3Crect x='6.5' y='24' width='3' height='3' fill='%23795548'/%3E%3Cpath d='M8,0 L10.5,3.5 L8,2.8 L5.5,3.5 Z' fill='%23ffffff'/%3E%3C/g%3E%3Cg transform='translate(31, 21)'%3E%3Cpolygon points='6,0 11,8 1,8' fill='%233b7d53'/%3E%3Cpolygon points='6,5 12,14 0,14' fill='%2325623d'/%3E%3Crect x='4.8' y='14' width='2.4' height='3' fill='%23795548'/%3E%3Cpath d='M6,0 L8,3 L6,2.4 L4,3 Z' fill='%23ffffff'/%3E%3C/g%3E%3Cg transform='translate(64, 12)'%3E%3Cline x1='5' y1='17' x2='-2' y2='13' stroke='%23795548' stroke-width='1.2' stroke-linecap='round'/%3E%3Cline x1='17' y1='17' x2='24' y2='12' stroke='%23795548' stroke-width='1.2' stroke-linecap='round'/%3E%3Ccircle cx='11' cy='23' r='7.2' fill='%23ffffff' stroke='%23c5d7e5' stroke-width='1'/%3E%3Ccircle cx='11' cy='12.5' r='4.8' fill='%23ffffff' stroke='%23c5d7e5' stroke-width='1'/%3E%3Crect x='6.5' y='15.8' width='9' height='2.2' rx='1' fill='%23c62828'/%3E%3Cpath d='M13.5,17.2 L15.5,22.2 L13.4,22.5 L11.8,17.5 Z' fill='%23b71c1c'/%3E%3Ccircle cx='9.3' cy='11.6' r='0.75' fill='%2337474f'/%3E%3Ccircle cx='12.7' cy='11.6' r='0.75' fill='%2337474f'/%3E%3Cpolygon points='11,12.7 15.5,13.6 11,14.2' fill='%23e67e22'/%3E%3Ccircle cx='11' cy='21.2' r='0.8' fill='%2337474f'/%3E%3Ccircle cx='11' cy='24.4' r='0.8' fill='%2337474f'/%3E%3Crect x='6' y='7.2' width='10' height='1.6' rx='0.7' fill='%2337474f'/%3E%3Crect x='7.8' y='2.4' width='6.4' height='5.2' rx='0.8' fill='%2337474f'/%3E%3Crect x='7.8' y='5.8' width='6.4' height='1.3' fill='%23c62828'/%3E%3C/g%3E%3Cg transform='translate(110, 23)'%3E%3Cpath d='M14,15 C19,16 24,13 24,9 C21,9 18,10 15,12 Z' fill='%23d35400'/%3E%3Cpath d='M21,10 C23,9.5 24.5,9.5 24,9 C24,11 22.5,12.2 21,12.5 Z' fill='%23ffffff'/%3E%3Cellipse cx='10.5' cy='12.5' rx='5.2' ry='4.6' fill='%23d35400'/%3E%3Cellipse cx='9.2' cy='13.2' rx='2.4' ry='3.1' fill='%23fff8f0'/%3E%3Cpolygon points='7,6.5 5.5,1.5 9.8,4.8' fill='%23b94600'/%3E%3Cpolygon points='13.5,6.5 15,1.5 10.8,4.8' fill='%23b94600'/%3E%3Cellipse cx='10.2' cy='7.4' rx='4.4' ry='3.5' fill='%23e67e22'/%3E%3Cpolygon points='6,8.2 10.2,10.8 14.4,8.2 10.2,9.4' fill='%23fff8f0'/%3E%3Ccircle cx='8.6' cy='6.8' r='0.7' fill='%23263238'/%3E%3Ccircle cx='11.8' cy='6.8' r='0.7' fill='%23263238'/%3E%3Ccircle cx='10.2' cy='9.2' r='0.85' fill='%23263238'/%3E%3C/g%3E%3Cg transform='translate(154, 19)'%3E%3Cline x1='6' y1='14' x2='3' y2='21' stroke='%237d5a44' stroke-width='1.5' stroke-linecap='round'/%3E%3Cline x1='9' y1='14' x2='9' y2='21' stroke='%237d5a44' stroke-width='1.5' stroke-linecap='round'/%3E%3Cline x1='17' y1='14' x2='16' y2='21' stroke='%237d5a44' stroke-width='1.5' stroke-linecap='round'/%3E%3Cline x1='19' y1='14' x2='23' y2='20' stroke='%237d5a44' stroke-width='1.5' stroke-linecap='round'/%3E%3Cellipse cx='12.5' cy='12.5' rx='7.5' ry='3.6' fill='%238d674e'/%3E%3Cpath d='M17,11 L21.5,5.5 L24,6.5 L20,12.5 Z' fill='%238d674e'/%3E%3Cellipse cx='23.5' cy='6.2' rx='3.2' ry='2.1' fill='%238d674e'/%3E%3Ccircle cx='26.7' cy='6.3' r='1.1' fill='%23d32f2f'/%3E%3Ccircle cx='5' cy='11.2' r='1.3' fill='%23ffffff'/%3E%3Cpath d='M21.5,4.2 L20,0.6 M20.5,2.2 L18.5,1.8 M22.5,4.2 L24,0.8 M23.4,2.2 L25.4,1.6' fill='none' stroke='%235d4037' stroke-width='1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(198, 13)'%3E%3Cpolygon points='9,0 16.5,11 1.5,11' fill='%232e7047'/%3E%3Cpolygon points='9,7 18,19 0,19' fill='%231f5b37'/%3E%3Cpolygon points='9,13.5 19,26.5 -1,26.5' fill='%2316482a'/%3E%3Crect x='7.3' y='26.5' width='3.4' height='3' fill='%23795548'/%3E%3Cpath d='M9,0 L11.8,4 L9,3.2 L6.2,4 Z' fill='%23ffffff'/%3E%3C/g%3E%3C/svg%3E");
+    }
+  }
+
+  // Subtle snowy top edge & tiny holly sprig on the footer well
+  .well.well-small {
+    position: relative;
+    border-top-color: #d7e4ee;
+
+    &::before {
+      content: "";
+      position: absolute;
+      top: -2px;
+      left: 6px;
+      right: 6px;
+      height: 8px;
+      pointer-events: none;
+      background-repeat: repeat-x;
+      background-position: top left;
+      background-size: 260px 8px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 8' preserveAspectRatio='none'%3E%3Cpath d='M0,0 L260,0 L260,2.5 C240,2.5 230,6.5 210,6.5 C190,6.5 180,2.5 160,2.5 C140,2.5 130,6 110,6 C90,6 80,2 60,2 C40,2 30,6.5 14,6.5 C6,6.5 3,4.5 0,3.5 Z' fill='%23ffffff'/%3E%3Cpath d='M0,3.5 C3,4.5 6,6.5 14,6.5 C30,6.5 40,2 60,2 C80,2 90,6 110,6 C130,6 140,2.5 160,2.5 C180,2.5 190,6.5 210,6.5 C230,6.5 240,2.5 260,2.5' fill='none' stroke='%23d7e4ee' stroke-width='0.9'/%3E%3C/svg%3E");
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: -9px;
+      right: 16px;
+      width: 24px;
+      height: 16px;
+      pointer-events: none;
+      background-repeat: no-repeat;
+      background-size: contain;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 18'%3E%3Cpath d='M14,10 C10,7 5,7 2,10 C5,11 7,13 8,15 C11,14 13,12 14,10 Z' fill='%232e6f40'/%3E%3Cpath d='M14,10 C18,7 23,7 26,10 C23,11 21,13 20,15 C17,14 15,12 14,10 Z' fill='%231f5730'/%3E%3Ccircle cx='14' cy='9.5' r='2.1' fill='%23c62828'/%3E%3Ccircle cx='11.6' cy='11.4' r='1.7' fill='%23d32f2f'/%3E%3Ccircle cx='16.4' cy='11.4' r='1.7' fill='%23b71c1c'/%3E%3C/svg%3E");
+    }
+
+    // Static Santa's sleigh pulled by 5 reindeers on the left side of the footer bar
+    .christmas-footer-sleigh {
+      display: block;
+      position: absolute;
+      top: -28px;
+      left: 16px;
+      width: 215px;
+      height: 30px;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .christmas-sleigh-rider {
+      width: 215px;
+      height: 30px;
+      background-repeat: no-repeat;
+      background-position: left bottom;
+      background-size: 215px 30px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 272 38'%3E%3Cg transform='translate(2, 4)'%3E%3Ccircle cx='17' cy='17' r='6.5' fill='%231e6b3c'/%3E%3Crect x='21' y='15' width='7' height='7' rx='1' fill='%23e5b324'/%3E%3Cline x1='24.5' y1='15' x2='24.5' y2='22' stroke='%23c62828' stroke-width='1.1'/%3E%3Ccircle cx='35' cy='11' r='4.2' fill='%23ffe0bd'/%3E%3Cpath d='M31.2,12.2 C31.8,17.2 38.8,17.2 39.2,12.2 C37.2,13.5 33.2,13.5 31.2,12.2 Z' fill='%23ffffff'/%3E%3Ccircle cx='36.6' cy='10.4' r='0.7' fill='%23263238'/%3E%3Cpath d='M30.5,9.5 C31,4.5 35.5,3 39,5 C40.5,5.8 41,7 41.2,8.5 C39.5,7.8 38.5,8.5 38.2,9.5 Z' fill='%23c62828'/%3E%3Crect x='30' y='8.5' width='9.2' height='2.2' rx='1.1' fill='%23ffffff'/%3E%3Ccircle cx='41.4' cy='8.6' r='1.4' fill='%23ffffff'/%3E%3Cpath d='M29.5,16 C31.5,14 38,14 40,16.5 L40.5,22 L29,22 Z' fill='%23c62828'/%3E%3Cline x1='38' y1='18' x2='44' y2='16.5' stroke='%23c62828' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M5,17 C8,17 11,21 14,21 L41,21 C45,21 48,17 52,17 C51,23.5 47,28 40,28 L14,28 C8,28 4,23.5 5,17 Z' fill='%23b71c1c'/%3E%3Cpath d='M4,32 L48,32 C53,32 56,29 55.5,26' fill='none' stroke='%23d4af37' stroke-width='2' stroke-linecap='round'/%3E%3Cline x1='15' y1='28' x2='14' y2='32' stroke='%23d4af37' stroke-width='1.6'/%3E%3Cline x1='39' y1='28' x2='40' y2='32' stroke='%23d4af37' stroke-width='1.6'/%3E%3Cpath d='M44,16.5 C58,20 74,19.5 92,18.5 L242,17.5' fill='none' stroke='%23c9a63a' stroke-width='0.95'/%3E%3Cg transform='translate(72, 8)'%3E%3Cline x1='7' y1='16' x2='2' y2='24' stroke='%236d4c38' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='10' y1='16' x2='10' y2='24' stroke='%236d4c38' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='20' y1='16' x2='19' y2='24' stroke='%236d4c38' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='22' y1='16' x2='27' y2='22.5' stroke='%236d4c38' stroke-width='1.7' stroke-linecap='round'/%3E%3Cellipse cx='14.5' cy='14.5' rx='9' ry='4.2' fill='%237a563e'/%3E%3Cpath d='M20,12.5 L25,6 L28,7.2 L23.5,14.5 Z' fill='%237a563e'/%3E%3Cellipse cx='27.5' cy='7' rx='3.8' ry='2.4' fill='%237a563e'/%3E%3Ccircle cx='30.8' cy='7' r='0.9' fill='%233e2723'/%3E%3Ccircle cx='5.5' cy='13' r='1.5' fill='%23ffffff'/%3E%3Cpath d='M25,4.6 L23.2,0.4 M24,2.4 L21.6,1.9 M26.2,4.6 L28,0.6 M27.3,2.4 L29.6,1.7' fill='none' stroke='%234e342e' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(112, 7.5)'%3E%3Cline x1='7' y1='16' x2='3' y2='24' stroke='%237d5a44' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='10' y1='16' x2='11' y2='24' stroke='%237d5a44' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='20' y1='16' x2='18' y2='24' stroke='%237d5a44' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='22' y1='16' x2='27' y2='22' stroke='%237d5a44' stroke-width='1.7' stroke-linecap='round'/%3E%3Cellipse cx='14.5' cy='14.5' rx='9' ry='4.2' fill='%238d674e'/%3E%3Cpath d='M20,12.5 L25,6 L28,7.2 L23.5,14.5 Z' fill='%238d674e'/%3E%3Cellipse cx='27.5' cy='7' rx='3.8' ry='2.4' fill='%238d674e'/%3E%3Ccircle cx='30.8' cy='7' r='0.9' fill='%233e2723'/%3E%3Ccircle cx='5.5' cy='13' r='1.5' fill='%23ffffff'/%3E%3Cpath d='M25,4.6 L23.2,0.4 M24,2.4 L21.6,1.9 M26.2,4.6 L28,0.6 M27.3,2.4 L29.6,1.7' fill='none' stroke='%235d4037' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(152, 8)'%3E%3Cline x1='7' y1='16' x2='2' y2='24' stroke='%236d4c38' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='10' y1='16' x2='10' y2='24' stroke='%236d4c38' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='20' y1='16' x2='19' y2='24' stroke='%236d4c38' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='22' y1='16' x2='27' y2='22.5' stroke='%236d4c38' stroke-width='1.7' stroke-linecap='round'/%3E%3Cellipse cx='14.5' cy='14.5' rx='9' ry='4.2' fill='%237a563e'/%3E%3Cpath d='M20,12.5 L25,6 L28,7.2 L23.5,14.5 Z' fill='%237a563e'/%3E%3Cellipse cx='27.5' cy='7' rx='3.8' ry='2.4' fill='%237a563e'/%3E%3Ccircle cx='30.8' cy='7' r='0.9' fill='%233e2723'/%3E%3Ccircle cx='5.5' cy='13' r='1.5' fill='%23ffffff'/%3E%3Cpath d='M25,4.6 L23.2,0.4 M24,2.4 L21.6,1.9 M26.2,4.6 L28,0.6 M27.3,2.4 L29.6,1.7' fill='none' stroke='%234e342e' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(192, 7.5)'%3E%3Cline x1='7' y1='16' x2='3' y2='24' stroke='%237d5a44' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='10' y1='16' x2='11' y2='24' stroke='%237d5a44' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='20' y1='16' x2='18' y2='24' stroke='%237d5a44' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='22' y1='16' x2='27' y2='22' stroke='%237d5a44' stroke-width='1.7' stroke-linecap='round'/%3E%3Cellipse cx='14.5' cy='14.5' rx='9' ry='4.2' fill='%238d674e'/%3E%3Cpath d='M20,12.5 L25,6 L28,7.2 L23.5,14.5 Z' fill='%238d674e'/%3E%3Cellipse cx='27.5' cy='7' rx='3.8' ry='2.4' fill='%238d674e'/%3E%3Ccircle cx='30.8' cy='7' r='0.9' fill='%233e2723'/%3E%3Ccircle cx='5.5' cy='13' r='1.5' fill='%23ffffff'/%3E%3Cpath d='M25,4.6 L23.2,0.4 M24,2.4 L21.6,1.9 M26.2,4.6 L28,0.6 M27.3,2.4 L29.6,1.7' fill='none' stroke='%235d4037' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3Cg transform='translate(232, 7)'%3E%3Cline x1='7' y1='16' x2='2' y2='24' stroke='%237d5a44' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='10' y1='16' x2='11' y2='24' stroke='%237d5a44' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='20' y1='16' x2='18' y2='24' stroke='%237d5a44' stroke-width='1.7' stroke-linecap='round'/%3E%3Cline x1='22' y1='16' x2='28' y2='22' stroke='%237d5a44' stroke-width='1.7' stroke-linecap='round'/%3E%3Cellipse cx='14.5' cy='14.5' rx='9' ry='4.2' fill='%238d674e'/%3E%3Cpath d='M20,12.5 L25,6 L28,7.2 L23.5,14.5 Z' fill='%238d674e'/%3E%3Cellipse cx='27.5' cy='7' rx='3.8' ry='2.4' fill='%238d674e'/%3E%3Ccircle cx='31.4' cy='7.1' r='1.4' fill='%23d32f2f'/%3E%3Ccircle cx='5.5' cy='13' r='1.5' fill='%23ffffff'/%3E%3Cpath d='M25,4.6 L23.2,0.4 M24,2.4 L21.6,1.9 M26.2,4.6 L28,0.6 M27.3,2.4 L29.6,1.7' fill='none' stroke='%235d4037' stroke-width='1.1' stroke-linecap='round'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+  }
+}
+
+// Hide navbar scene on narrower screens so it never wraps nav links
+@media (max-width: 1199px) {
+  body.christmas-theme #navbar.navbar-default .christmas-navbar-scene {
+    display: none;
+  }
+}
+
+// Discreet, low-contrast toggle button in the bottom-right corner
+#christmas-theme-toggle {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 1030;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #6b7c8a;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #dce6ee;
+  border-radius: 999px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  opacity: 0.45;
+  cursor: pointer;
+  transition: opacity 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+
+  &:hover,
+  &:focus {
+    opacity: 1;
+    color: #2c4a38;
+    border-color: #b9cedd;
+    outline: none;
+  }
+
+  .christmas-toggle-icon {
+    font-size: 12px;
+    line-height: 1;
+  }
+}
+
+// Keep printed pages and PDFs completely clean
+@media print {
+  #christmas-theme-toggle,
+  .christmas-navbar-scene,
+  .christmas-footer-sleigh {
+    display: none !important;
+  }
+
+  body.christmas-theme {
+    #navbar.navbar-default::before,
+    .well.well-small::before,
+    .well.well-small::after {
+      display: none !important;
+    }
+  }
+}
